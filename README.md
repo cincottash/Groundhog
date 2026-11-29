@@ -1,7 +1,11 @@
-# MacroRecorder
+# Groundhog
 
 Record what you do with the mouse and keyboard, edit it step by step, and play it back as many times as you like.
 Free and open source (GPL-3.0). One file to download: nothing to install.
+
+Groundhog was called **MacroRecorder** up to version 1.1.13. Its settings carry over by themselves: the first
+start of Groundhog copies them from the old app data folder (which stays as it was) and moves **Start at Login**
+over to the new program.
 
 > [!NOTE]
 > **Windows** is the main platform: tested in depth, on real desktops. **The Linux version is experimental**: it
@@ -33,12 +37,12 @@ Free and open source (GPL-3.0). One file to download: nothing to install.
 
 ## Download
 
-Get the latest version from the [Releases page](https://github.com/cincottash/MacroRecorder/releases/latest):
+Get the latest version from the [Releases page](https://github.com/cincottash/Groundhog/releases/latest):
 
 | System | File |
 |---|---|
-| Windows 10 or 11 | `MacroRecorder.exe`: download and double-click. |
-| Linux (x86-64), **experimental** | `MacroRecorder-x86_64.AppImage`: download, make it executable (`chmod +x MacroRecorder-x86_64.AppImage`), run it. Read [Linux (experimental)](#linux-experimental) first. |
+| Windows 10 or 11 | `Groundhog.exe`: download and double-click. |
+| Linux (x86-64), **experimental** | `Groundhog-x86_64.AppImage`: download, make it executable (`chmod +x Groundhog-x86_64.AppImage`), run it. Read [Linux (experimental)](#linux-experimental) first. |
 
 Windows may warn that the app is from an unknown publisher (it isn't code-signed). Choose **More info → Run
 anyway**. Programs that watch the keyboard and mouse sometimes get flagged by antivirus tools for the same reason.
@@ -53,8 +57,8 @@ settings; change it later in **File ▸ Settings ▸ Language** (the app offers 
 
 <br clear="right">
 
-Then it asks where to keep its settings. It suggests the usual place for app data (`%LOCALAPPDATA%\MacroRecorder`
-on Windows, `~/.local/share/MacroRecorder` on Linux); pick any folder, or choose **Don't Keep App Data** to start
+Then it asks where to keep its settings. It suggests the usual place for app data (`%LOCALAPPDATA%\Groundhog`
+on Windows, `~/.local/share/Groundhog` on Linux); pick any folder, or choose **Don't Keep App Data** to start
 fresh every time. While that choice is on, a **Settings Not Kept** link shows at the top of the window; click it to pick a
 folder. You can change this at any time in **File ▸ Settings ▸ Change App Data Folder…**. To go back to how the
 app was when first installed, use **File ▸ Settings ▸ Start Over…**: every setting returns to its default and these
@@ -307,12 +311,12 @@ and stays there after the app closes. Importing a file with the same theme name 
 Two kinds of file work:
 
 - **A VS Code color theme**, as it comes (comments and all). Its editor, sidebar and button colors are used.
-- **A MacroRecorder theme.** **Export Current Theme…** saves the theme in use as one; change its colors and
+- **A Groundhog theme.** **Export Current Theme…** saves the theme in use as one; change its colors and
   import it.
 
 <br clear="right">
 
-A MacroRecorder theme needs only `bg` (the background) and `text`; any color left out is worked out from those:
+A Groundhog theme needs only `bg` (the background) and `text`; any color left out is worked out from those:
 
 ```json
 {
@@ -392,7 +396,7 @@ played.
 <summary><b>Command line</b></summary>
 
 ```
-MacroRecorder.exe [file] [--play] [--repeat N] [--quit] [--minimized] [--data-folder FOLDER] [--language en|es]
+Groundhog.exe [file] [--play] [--repeat N] [--quit] [--minimized] [--data-folder FOLDER] [--language en|es]
 ```
 
 | Option | What it does |
@@ -407,7 +411,7 @@ MacroRecorder.exe [file] [--play] [--repeat N] [--quit] [--minimized] [--data-fo
 | `--language en` or `es` | Shows the app in English or Spanish for this run only (the saved choice stays as it is). |
 | `--screenshot FILE.png` | Saves a picture of the window and exits (used by the automatic build checks). |
 
-Example: `MacroRecorder.exe "C:\path\to\daily-report.macro" --play --repeat 3 --quit`
+Example: `Groundhog.exe "C:\path\to\daily-report.macro" --play --repeat 3 --quit`
 
 Only one copy runs at a time (per settings folder): starting the app again hands its file to the copy that's
 running, which opens it (or plays it, with `--play`), and the new start closes at once. `--record` always runs
@@ -430,7 +434,7 @@ pixels from the window's corner for steps recorded with **Positions Relative to 
 
 > [!WARNING]
 > The Linux version has had little testing on real computers. Expect problems, and please
-> [report them](https://github.com/cincottash/MacroRecorder/issues) with your distribution, desktop, and whether
+> [report them](https://github.com/cincottash/Groundhog/issues) with your distribution, desktop, and whether
 > you're on X11 or Wayland (`echo $XDG_SESSION_TYPE` prints it).
 
 **What to expect on Wayland** (the default on most current distributions, for example Ubuntu, Fedora, and KDE
@@ -454,7 +458,7 @@ Picture** is Windows-only for now.
 
 **Requirements:** a 64-bit x86 PC with a recent distribution (Ubuntu 22.04 or newer, or the same age). If the
 AppImage says it can't load `libfuse.so.2`, install FUSE 2 (`sudo apt install libfuse2t64`, or `libfuse2` on
-Ubuntu 22.04), or run it without FUSE: `./MacroRecorder-x86_64.AppImage --appimage-extract-and-run`.
+Ubuntu 22.04), or run it without FUSE: `./Groundhog-x86_64.AppImage --appimage-extract-and-run`.
 
 The app checks your session when it starts and uses the best method available; the Activity log says which one.
 On Wayland the status at the top right reads **Ready (Wayland: Limited)**, with a **What's Limited?** link to this
@@ -475,7 +479,7 @@ are set to use Wayland). If XWayland is turned off, the app says so and doesn't 
 Give your user access to `/dev/uinput` once, then log out and back in:
 
 ```
-echo 'KERNEL=="uinput", GROUP="input", MODE="0660", OPTIONS+="static_node=uinput"' | sudo tee /etc/udev/rules.d/60-macrorecorder-uinput.rules
+echo 'KERNEL=="uinput", GROUP="input", MODE="0660", OPTIONS+="static_node=uinput"' | sudo tee /etc/udev/rules.d/60-groundhog-uinput.rules
 sudo usermod -aG input "$USER"
 sudo udevadm control --reload-rules && sudo udevadm trigger
 ```

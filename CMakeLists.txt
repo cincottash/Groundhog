@@ -1,8 +1,10 @@
 cmake_minimum_required(VERSION 3.21)
 
 # The app's name lives here (and nowhere else): rename it in one place.
-set(APP_NAME "MacroRecorder")
+set(APP_NAME "Groundhog")
 set(APP_ORG "cincottash")
+# The name before 2026-11-29: its settings, data folder and start-at-login entry are taken over at the first start.
+set(APP_OLD_NAME "MacroRecorder")
 project(${APP_NAME} VERSION 0.1.0 LANGUAGES CXX)
 # Release builds pass the real version (e.g. -DRELEASE_VERSION=1.2.3); local builds show 0.1.0-dev.
 set(RELEASE_VERSION "" CACHE STRING "Version shown in the app (set by the release workflow)")
@@ -70,7 +72,7 @@ qt_add_executable(app WIN32 ${SOURCES})
 set_target_properties(app PROPERTIES OUTPUT_NAME ${APP_NAME})
 target_include_directories(app PRIVATE src)
 target_compile_definitions(app PRIVATE
-    APP_NAME="${APP_NAME}" APP_ORG="${APP_ORG}" APP_VERSION="${APP_VERSION}")
+    APP_NAME="${APP_NAME}" APP_ORG="${APP_ORG}" APP_OLD_NAME="${APP_OLD_NAME}" APP_VERSION="${APP_VERSION}")
 target_link_libraries(app PRIVATE Qt6::Widgets Qt6::Svg Qt6::Network)
 
 if(STATIC_BUILD)

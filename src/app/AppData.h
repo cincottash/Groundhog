@@ -28,4 +28,18 @@ QString folder();
 // File > Settings > Change app data folder: ask, move settings.json, remember. False if cancelled.
 bool change(QWidget* parent, QString* message);
 
+// The app was called APP_OLD_NAME before 2026-11-29. At the first start under the new name (nothing remembered
+// yet), the old name's choice is taken over: a folder named after the old name is copied to one named after the
+// new name beside it (the old one stays as it is), any other folder is kept. Not for --data-folder runs.
+struct TakenOver {
+    bool any = false;        // there was a choice under the old name
+    QString from, to;        // the old folder and the one used now (the same if kept; empty for "don't keep")
+};
+TakenOver takeOverOldName();
+// A line for the Activity log about it, in the app's language (empty if nothing was taken over)
+QString describe(const TakenOver& t);
+// The folder to use instead of `oldFolder` (copying it there first when it's named after the old name); the old
+// folder itself if it can't be copied. Exposed for tests.
+QString adoptOldFolder(const QString& oldFolder);
+
 }  // namespace appdata

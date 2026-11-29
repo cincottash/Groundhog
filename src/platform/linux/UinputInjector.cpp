@@ -40,9 +40,9 @@ std::unique_ptr<UinputInjector> UinputInjector::create(QString* whyNot)
     ok &= ioctl(fd, UI_ABS_SETUP, &ax) == 0 && ioctl(fd, UI_ABS_SETUP, &ay) == 0;
     uinput_setup us{};
     us.id.bustype = BUS_VIRTUAL;
-    us.id.vendor = 0x4d52;   // "MR"
+    us.id.vendor = 0x4748;   // "GH"
     us.id.product = 0x0001;
-    std::strncpy(us.name, "MacroRecorder virtual input", UINPUT_MAX_NAME_SIZE - 1);
+    std::strncpy(us.name, APP_NAME " virtual input", UINPUT_MAX_NAME_SIZE - 1);
     ok &= ioctl(fd, UI_DEV_SETUP, &us) == 0 && ioctl(fd, UI_DEV_CREATE) == 0;
     if (!ok) {
         if (whyNot) *whyNot = T("couldn't create the virtual input device (%1)").arg(QString::fromLocal8Bit(strerror(errno)));

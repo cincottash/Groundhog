@@ -1,7 +1,7 @@
 {
  "language": "es",
  "name": "Español",
- "about": "Spanish (neutral Latin American) for MacroRecorder. Each entry: the English shown in the app (\"en\"), its Spanish (\"es\"), a \"note\" where the same English means different things, and a \"context\" for Qt's own buttons. %1, %2... are filled in by the app; & marks a menu's shortcut letter.",
+ "about": "Spanish (neutral Latin American) for Groundhog. Each entry: the English shown in the app (\"en\"), its Spanish (\"es\"), a \"note\" where the same English means different things, and a \"context\" for Qt's own buttons. %1, %2... are filled in by the app; & marks a menu's shortcut letter.",
  "strings": [
   {
    "en": "From X, Y:",
@@ -901,16 +901,16 @@
    "es": "La carpeta de datos de la aplicación ahora es %1."
   },
   {
-   "en": "Welcome to MacroRecorder",
-   "es": "Te damos la bienvenida a MacroRecorder"
+   "en": "Welcome to Groundhog",
+   "es": "Te damos la bienvenida a Groundhog"
   },
   {
    "en": "App Data Folder",
    "es": "Carpeta de datos de la aplicación"
   },
   {
-   "en": "Where should MacroRecorder keep its settings (theme, hotkeys, playback options, recent files)?\nYour macros are saved wherever you choose when you save them, not here.",
-   "es": "¿Dónde debe guardar MacroRecorder su configuración (tema, teclas rápidas, opciones de reproducción, archivos recientes)?\nTus macros se guardan donde elijas al guardarlas, no aquí."
+   "en": "Where should Groundhog keep its settings (theme, hotkeys, playback options, recent files)?\nYour macros are saved wherever you choose when you save them, not here.",
+   "es": "¿Dónde debe guardar Groundhog su configuración (tema, teclas rápidas, opciones de reproducción, archivos recientes)?\nTus macros se guardan donde elijas al guardarlas, no aquí."
   },
   {
    "en": "Don't Keep App Data",
@@ -2612,12 +2612,12 @@
    "es": "Consulta en GitHub la última versión. No se descarga ni se instala nada automáticamente."
   },
   {
-   "en": "&About MacroRecorder",
-   "es": "&Acerca de MacroRecorder"
+   "en": "&About Groundhog",
+   "es": "&Acerca de Groundhog"
   },
   {
-   "en": "About MacroRecorder",
-   "es": "Acerca de MacroRecorder"
+   "en": "About Groundhog",
+   "es": "Acerca de Groundhog"
   },
   {
    "en": "Records and plays back mouse and keyboard actions.",
@@ -3755,8 +3755,8 @@
    "es": "%1 ya lo usa otro programa."
   },
   {
-   "en": "Windows blocked some of the clicks or keys. This happens when the window in front runs as administrator: run MacroRecorder as administrator too to control it.",
-   "es": "Windows bloqueó algunos clics o teclas. Esto pasa cuando la ventana del frente se ejecuta como administrador: ejecuta también MacroRecorder como administrador para controlarla."
+   "en": "Windows blocked some of the clicks or keys. This happens when the window in front runs as administrator: run Groundhog as administrator too to control it.",
+   "es": "Windows bloqueó algunos clics o teclas. Esto pasa cuando la ventana del frente se ejecuta como administrador: ejecuta también Groundhog como administrador para controlarla."
   },
   {
    "en": "Couldn't register %1 (error %2).",
@@ -4085,6 +4085,22 @@
   {
    "en": "Show: %1 of %2",
    "es": "Mostrar: %1 de %2"
+  },
+  {
+   "en": "Settings of %1 (the app's old name) taken over: app data isn't kept.",
+   "es": "Se tomó la configuración de %1 (el nombre anterior de la app): no se guardan datos de la app."
+  },
+  {
+   "en": "Settings of %1 (the app's old name) taken over: they stay in %2.",
+   "es": "Se tomó la configuración de %1 (el nombre anterior de la app): sigue en %2."
+  },
+  {
+   "en": "Settings of %1 (the app's old name) copied to %2. The old folder %3 is no longer used.",
+   "es": "La configuración de %1 (el nombre anterior de la app) se copió a %2. La carpeta anterior %3 ya no se usa."
+  },
+  {
+   "en": "Start at Login now starts %1 (it was set under %2, the app's old name).",
+   "es": "Abrir al iniciar sesión ahora abre %1 (estaba configurado con %2, el nombre anterior de la app)."
   }
  ]
 }

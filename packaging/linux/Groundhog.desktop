@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=MacroRecorder
+Name=Groundhog
 Comment=Record and play back mouse and keyboard actions
-Exec=MacroRecorder %f
-Icon=MacroRecorder
+Exec=Groundhog %f
+Icon=Groundhog
 Categories=Utility;
 Terminal=false

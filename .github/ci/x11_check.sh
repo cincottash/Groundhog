@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Real recording and playback on a virtual X display (Xvfb + openbox), run by the Linux CI job.
-# usage: x11_check.sh <path to MacroRecorder AppImage or executable>
+# usage: x11_check.sh <path to Groundhog AppImage or executable>
 set -euo pipefail
 APP="$1"
 HERE="$(cd "$(dirname "$0")" && pwd)"

@@ -18,8 +18,8 @@ BEGIN
             VALUE "CompanyName", "cincottash"
             VALUE "FileDescription", "Records and plays back mouse and keyboard actions"
             VALUE "LegalCopyright", "Copyright (C) 2026 cincottash. GPL-3.0."
-            VALUE "ProductName", "MacroRecorder"
-            VALUE "OriginalFilename", "MacroRecorder.exe"
+            VALUE "ProductName", "Groundhog"
+            VALUE "OriginalFilename", "Groundhog.exe"
         END
     END
     BLOCK "VarFileInfo"
