@@ -15,6 +15,9 @@ namespace sys {
 bool run(SystemAction a, QString* error);
 bool startsAtLogin();
 bool setStartAtLogin(bool on, QString* error);
+// An entry made under the app's old name (APP_OLD_NAME) is replaced by one under the new name, starting this
+// program. True if there was one.
+bool takeOverOldStartAtLogin();
 bool isElevated();                                            // Windows: running as administrator
 bool restartElevated(const QStringList& args, QString* error); // Windows: start again as administrator (asks first)
 void beep();

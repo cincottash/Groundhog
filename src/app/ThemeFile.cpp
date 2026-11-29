@@ -275,7 +275,7 @@ QByteArray write(const themes::Theme& t, bool indented)
     QJsonObject colors;
     for (const QString& k : colorKeys()) colors.insert(k, t.c(k));
     QJsonObject o;
-    o.insert(QStringLiteral("macrorecorder_theme"), kFormatVersion);
+    o.insert(QStringLiteral("groundhog_theme"), kFormatVersion);   // "macrorecorder_theme" before the new name; import doesn't read it
     o.insert(QStringLiteral("name"), t.name);
     o.insert(QStringLiteral("base"), luminance(QColor(t.c(QStringLiteral("bg")))) < 0.2 ? QStringLiteral("dark") : QStringLiteral("light"));
     o.insert(QStringLiteral("colors"), colors);

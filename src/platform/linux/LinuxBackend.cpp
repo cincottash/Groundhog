@@ -203,6 +203,16 @@ bool setStartAtLogin(bool on, QString* error)
     return false;
 }
 
+bool takeOverOldStartAtLogin()
+{
+    const QString old = QDir(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation))
+                            .filePath(QStringLiteral("autostart/" APP_OLD_NAME ".desktop"));
+    if (!QFileInfo::exists(old)) return false;
+    if (!setStartAtLogin(true, nullptr)) return false;   // keep the old entry if the new one can't be written
+    QFile::remove(old);
+    return true;
+}
+
 bool isElevated() { return true; }   // nothing to elevate: X11 has no per-window privilege levels
 
 bool restartElevated(const QStringList&, QString* error)

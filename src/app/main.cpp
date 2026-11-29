@@ -168,6 +168,13 @@ int main(int argc, char* argv[])
     // The language: the one kept in the settings file, or asked now. Asked before the welcome window (which asks
     // where to keep the settings), so that one shows in the chosen language too. Starts that must not wait for an
     // answer (--play, --record, --minimized, Start at Login) use the system's language and ask at a normal start.
+    // The app's old name (APP_OLD_NAME): its folder choice and start-at-login entry carry over at the first start
+    appdata::TakenOver takenOver;
+    bool loginTakenOver = false;
+    if (!cli.isSet(dataFolder)) {
+        takenOver = appdata::takeOverOldName();
+        loginTakenOver = platform::sys::takeOverOldStartAtLogin();
+    }
     Settings saved;
     if (const QString known = appdata::knownSettingsFile(cli.value(dataFolder)); !known.isEmpty()) saved.load(known);
     themes::apply(themes::forChoice(saved.theme));   // the question and the welcome window in the app's theme
@@ -193,6 +200,10 @@ int main(int argc, char* argv[])
     int rc = 0;
     {   // the window and the running-copy server end here, before a restart (File > Settings > Language) starts the next copy
     MainWindow w(settings);
+    if (const QString n = appdata::describe(takenOver); !n.isEmpty()) w.note(n);
+    if (loginTakenOver)
+        w.note(T("Start at Login now starts %1 (it was set under %2, the app's old name).")
+                   .arg(QStringLiteral(APP_NAME), QStringLiteral(APP_OLD_NAME)));
     QLocalServer server;
     if (!cli.isSet(record)) {
         QLocalServer::removeServer(instance);   // a socket file left by a crash (Linux); no copy answered above

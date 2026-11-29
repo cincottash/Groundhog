@@ -29,11 +29,40 @@ QTemporaryDir* g_temp = nullptr;   // deleted (with its contents) when the app e
 bool g_override = false;           // the folder came from --data-folder
 
 #ifndef Q_OS_WIN
-QString choiceFile()
+QString choiceFile(const char* name = APP_NAME)
 {
-    return QDir(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)).filePath(QStringLiteral(APP_NAME "/data_folder"));
+    return QDir(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation))
+        .filePath(QString::fromUtf8(name) + QStringLiteral("/data_folder"));
 }
 #endif
+
+// The folder choice remembered under the app's old name (empty if none)
+QString oldNameChoice()
+{
+#ifdef Q_OS_WIN
+    QSettings reg(QStringLiteral("HKEY_CURRENT_USER\\Software\\" APP_ORG "\\" APP_OLD_NAME), QSettings::NativeFormat);
+    return reg.value(QStringLiteral("DataFolder")).toString();
+#else
+    QFile f(choiceFile(APP_OLD_NAME));
+    return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()).trimmed() : QString();
+#endif
+}
+
+// Copies the folder `from` and everything in it to `to` (which must not exist yet). False if anything failed.
+bool copyTree(const QString& from, const QString& to)
+{
+    if (!QDir().mkpath(to)) return false;
+    const QDir src(from);
+    for (const QFileInfo& fi : src.entryInfoList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot)) {
+        const QString target = QDir(to).filePath(fi.fileName());
+        if (fi.isDir() && !fi.isSymLink()) {
+            if (!copyTree(fi.filePath(), target)) return false;
+        } else if (!QFile::copy(fi.filePath(), target)) {
+            return false;
+        }
+    }
+    return true;
+}
 
 // Ask where to keep app data. Returns the folder, kNone, or empty if cancelled.
 QString ask(QWidget* parent, const QString& current, bool firstRun)
@@ -107,8 +136,8 @@ bool useFolder(const QString& choice)
 
 QString suggestedFolder()
 {
-    // The system's folder for app data, then the app's name: %LOCALAPPDATA%\MacroRecorder on Windows,
-    // ~/.local/share/MacroRecorder on Linux. (Qt's own app folder would add the publisher's name in between.)
+    // The system's folder for app data, then the app's name: %LOCALAPPDATA%\Groundhog on Windows,
+    // ~/.local/share/Groundhog on Linux. (Qt's own app folder would add the publisher's name in between.)
     const QString base = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
     return QDir::toNativeSeparators(QDir(base).filePath(QStringLiteral(APP_NAME)));
 }
@@ -171,6 +200,46 @@ void forgetChoice()
 }
 QString folder() { return g_folder; }
 QString settingsFile() { return QDir(g_folder).filePath(QStringLiteral("settings.json")); }
+
+QString adoptOldFolder(const QString& oldFolder)
+{
+    const QFileInfo old(QDir::cleanPath(oldFolder));
+    if (old.fileName().compare(QStringLiteral(APP_OLD_NAME), Qt::CaseInsensitive) != 0) return oldFolder;   // the user's own name
+    const QString renamed = QDir(old.path()).filePath(QStringLiteral(APP_NAME));
+    if (QFileInfo::exists(renamed)) return QDir::toNativeSeparators(renamed);   // taken over before (or made by hand)
+    if (!old.isDir()) return QDir::toNativeSeparators(renamed);                 // nothing to copy: start there
+    if (copyTree(old.filePath(), renamed)) return QDir::toNativeSeparators(renamed);
+    QDir(renamed).removeRecursively();   // only the half-made copy; the old folder stays in use
+    return oldFolder;
+}
+
+TakenOver takeOverOldName()
+{
+    TakenOver t;
+    if (!rememberedChoice().isEmpty()) return t;   // taken over before, or chosen under the new name
+    const QString old = oldNameChoice();
+    if (old.isEmpty()) return t;
+    t.any = true;
+    if (old == kNone) {
+        rememberChoice(kNone);
+        return t;
+    }
+    t.from = QDir::toNativeSeparators(old);
+    t.to = adoptOldFolder(old);
+    rememberChoice(t.to);
+    return t;
+}
+
+QString describe(const TakenOver& t)
+{
+    if (!t.any) return {};
+    if (t.to.isEmpty())
+        return T("Settings of %1 (the app's old name) taken over: app data isn't kept.").arg(QStringLiteral(APP_OLD_NAME));
+    if (QDir::cleanPath(t.to) == QDir::cleanPath(t.from))
+        return T("Settings of %1 (the app's old name) taken over: they stay in %2.").arg(QStringLiteral(APP_OLD_NAME), t.from);
+    return T("Settings of %1 (the app's old name) copied to %2. The old folder %3 is no longer used.")
+        .arg(QStringLiteral(APP_OLD_NAME), QDir::toNativeSeparators(t.to), t.from);
+}
 
 bool change(QWidget* parent, QString* message)
 {

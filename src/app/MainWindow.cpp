@@ -74,7 +74,7 @@ using core::ActionType;
 
 namespace {
 
-const QString kRepoUrl = QStringLiteral("https://github.com/cincottash/MacroRecorder");
+const QString kRepoUrl = QStringLiteral("https://github.com/cincottash/Groundhog");
 const QString kMime = QStringLiteral("application/x-" APP_NAME "-actions");
 const QString kExt = QStringLiteral("macro");
 enum HotkeyId { HkRecord = 1, HkPlay = 2, HkStop = 3, HkNewRecording = 4, HkPlayFrom = 5, HkPlaySelection = 6, HkCapture = 7 };
@@ -2603,7 +2603,7 @@ void MainWindow::checkForUpdates()
     if (m_checkingUpdates) return;
     m_checkingUpdates = true;
     if (!m_net) m_net = new QNetworkAccessManager(this);
-    QNetworkRequest req(QUrl(updateUrlForTests.isEmpty() ? QStringLiteral("https://api.github.com/repos/cincottash/MacroRecorder/releases/latest")
+    QNetworkRequest req(QUrl(updateUrlForTests.isEmpty() ? QStringLiteral("https://api.github.com/repos/cincottash/Groundhog/releases/latest")
                                                          : updateUrlForTests));
     req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral(APP_NAME));
     req.setRawHeader("Accept", "application/vnd.github+json");

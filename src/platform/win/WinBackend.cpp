@@ -699,6 +699,15 @@ bool setStartAtLogin(bool on, QString* error)
     return true;
 }
 
+bool takeOverOldStartAtLogin()
+{
+    QSettings run(kRunKey, QSettings::NativeFormat);
+    if (!run.contains(QStringLiteral(APP_OLD_NAME))) return false;
+    if (!setStartAtLogin(true, nullptr)) return false;   // keep the old entry if the new one can't be written
+    run.remove(QStringLiteral(APP_OLD_NAME));
+    return true;
+}
+
 bool isElevated()
 {
     HANDLE token = nullptr;

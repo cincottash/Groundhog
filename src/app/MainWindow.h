@@ -69,6 +69,7 @@ public:
     // "show": true/false}. Plays or opens the file, or comes to the front.
     void handOver(const QJsonObject& msg);
     void showAskBox(const QString& question, const QString& defaultText);   // an Ask for Text step (public for the UI audit)
+    void note(const QString& text) { log(text); }   // a line in the Activity log from outside (main.cpp at start)
     // The step list's right-click menu at this point of its viewport (null while recording or playing). The caller
     // shows it; public so tests can read it without opening it.
     QMenu* stepMenu(QPoint viewportPos);
