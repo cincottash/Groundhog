@@ -60,9 +60,19 @@ list(APPEND SOURCES ${APP_SOURCES})
 list(REMOVE_DUPLICATES SOURCES)
 
 if(WIN32)
-    list(APPEND SOURCES src/platform/win/WinBackend.cpp src/platform/win/WinKeys.cpp src/platform/win/WinOcr.cpp packaging/app.rc)
+    # The icon and the Properties details (name, version) of the exe. The version's numbers ("1,1,15,0") come from
+    # APP_VERSION: a release's own on a release, 0.1.0 on local builds.
+    if(APP_VERSION MATCHES "^([0-9]+)\\.([0-9]+)\\.([0-9]+)")
+        set(APP_VERSION_RC "${CMAKE_MATCH_1},${CMAKE_MATCH_2},${CMAKE_MATCH_3},0")
+    else()
+        set(APP_VERSION_RC "0,0,0,0")   # not x.y.z: the text version still shows as given
+    endif()
+    set(APP_ICON "${CMAKE_CURRENT_SOURCE_DIR}/packaging/icon.ico")
+    configure_file(packaging/app.rc.in ${CMAKE_CURRENT_BINARY_DIR}/app.rc @ONLY)
+    list(APPEND SOURCES src/platform/win/WinBackend.cpp src/platform/win/WinKeys.cpp src/platform/win/WinOcr.cpp
+                        ${CMAKE_CURRENT_BINARY_DIR}/app.rc)
     # The build doesn't see that app.rc uses icon.ico: without this, a new icon keeps the old one in the exe
-    set_source_files_properties(packaging/app.rc PROPERTIES OBJECT_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/packaging/icon.ico)
+    set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/app.rc PROPERTIES OBJECT_DEPENDS ${APP_ICON})
 else()
     list(APPEND SOURCES src/platform/linux/LinuxBackend.cpp src/platform/linux/X11Backend.cpp
                         src/platform/linux/UinputInjector.cpp src/platform/linux/LinuxKeys.cpp)
