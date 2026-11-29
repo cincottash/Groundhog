@@ -3,9 +3,85 @@
 Record what you do with the mouse and keyboard, edit it step by step, and play it back as many times as you like.
 Free and open source (GPL-3.0). One file to download: nothing to install.
 
-Groundhog was called **MacroRecorder** up to version 1.1.13. Its settings carry over by themselves: the first
-start of Groundhog copies them from the old app data folder (which stays as it was) and moves **Start at Login**
-over to the new program.
+**[⬇ Download for Windows](https://github.com/cincottash/Groundhog/releases/latest/download/Groundhog.exe)**
+· [Linux AppImage (experimental)](https://github.com/cincottash/Groundhog/releases/latest/download/Groundhog-x86_64.AppImage)
+· [All releases](https://github.com/cincottash/Groundhog/releases)
+
+![The main window: a recorded macro in the list, one step selected, and the pointer on a Mouse Move step, whose path is drawn on the right](.github/screenshot.png)
+
+## A quick look
+
+![The pointer moves down the step list: a mouse move's path is traced at its recorded speed, then a double-click's spot pulses twice, then a scroll's arrows](.github/readme/demo-preview.gif)
+
+**Point at a step to see it:** a move's path at its recorded speed, the spot a click lands on, a scroll.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src=".github/readme/list-logic.png" alt="A macro with a Log In group, a Read Text step, an If with an Ask AI step inside and an Else, and a folded Report group"><br>
+<b>Decides as it plays.</b> Variables, If / Else, loops that end, and groups that fold away.
+</td>
+<td width="50%" valign="top">
+<img src=".github/readme/dialog-find_image.png" alt="The Click Image editor: the picture to find, where to look, tolerance, what to do, how long to wait"><br>
+<b>Sees the screen.</b> Finds a picture or a word, waits for it and clicks it wherever it is.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src=".github/readme/dialog-schedule-calendar.png" alt="Add Schedule with the calendar open: a month to click the day in, and columns of hours and minutes"><br>
+<b>Plays on a schedule.</b> Once, daily, on chosen days or every few minutes. Pick the time on a calendar.
+</td>
+<td width="50%" valign="top">
+<img src=".github/readme/dialog-macro-hotkeys.png" alt="The Macro Hotkeys window: Ctrl+Alt+1 plays orders.macro, Ctrl+Alt+2 plays daily-report.macro"><br>
+<b>A hotkey for each macro.</b> It plays from any program, without opening the macro first.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src=".github/readme/dialog-ask_ai.png" alt="The Ask AI step's editor: a prompt with a variable in it, and the variable that keeps the answer"><br>
+<b>Ask AI.</b> A model on your own PC writes a reply, a summary or a decision while the macro plays.
+</td>
+<td width="50%" valign="top">
+<img src=".github/readme/menu-theme-dark.png" alt="View, Theme, Dark Themes: the list of 24 dark themes"><br>
+<b>38 color themes</b>, including popular editor schemes. Hover over one to preview it.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src=".github/readme/select.png" alt="A selection box dragged up from the empty space under the steps, with five steps selected"><br>
+<b>Edit like a list.</b> Drag a box over steps, cut, copy, reorder, disable, undo and redo.
+</td>
+<td width="50%" valign="top">
+<img src=".github/readme/screenshot-es.png" alt="The main window in Spanish: Reproducción, Grabación, Acciones, Actividad"><br>
+<b>English or Spanish.</b> Chosen at the first start, changed any time in the Settings menu.
+</td>
+</tr>
+</table>
+
+## What it does
+
+- **Records** mouse moves, clicks, drags, scrolling, key presses, shortcuts and typed text, plus which window
+  you were working in.
+- **Plays it back exactly:** clicks land on the same pixel, and the timing is kept. Faster, slower, or repeated.
+- **Global hotkeys** work from any program: **F9** records, **F10** plays, **Esc** stops.
+- **Decides as it plays:** variables, If / Else, loops that end, calculations, random waits and values, and
+  questions that ask you for a text while playing.
+- **Sees the screen:** finds a picture or a word on the screen, waits for it and clicks it wherever it is, and
+  reads text into a variable.
+- **Runs without opening it:** a hotkey for each macro, schedules, and desktop shortcuts.
+- **Ask AI** steps, answered by an AI model on your own PC (free, with LM Studio).
+- **Safe to stop:** moving the mouse or pressing a key stops playback, and held buttons or keys are always
+  released.
+
+## Download
+
+| System | File |
+|---|---|
+| Windows 10 or 11 | [`Groundhog.exe`](https://github.com/cincottash/Groundhog/releases/latest/download/Groundhog.exe): download and double-click. |
+| Linux (x86-64), **experimental** | [`Groundhog-x86_64.AppImage`](https://github.com/cincottash/Groundhog/releases/latest/download/Groundhog-x86_64.AppImage): download, make it executable (`chmod +x Groundhog-x86_64.AppImage`), run it. Read [Linux (experimental)](#linux-experimental) first. |
+
+Windows may warn that the app is from an unknown publisher (it isn't code-signed). Choose **More info → Run
+anyway**. Programs that watch the keyboard and mouse sometimes get flagged by antivirus tools for the same reason.
 
 > [!NOTE]
 > **Windows** is the main platform: tested in depth, on real desktops. **The Linux version is experimental**: it
@@ -13,42 +89,15 @@ over to the new program.
 > (the default on most current distributions) recording other programs doesn't work. See
 > [Linux (experimental)](#linux-experimental).
 
-![The main window: a recorded macro in the list, one step selected, and the pointer on a Mouse Move step, whose path is drawn on the right](.github/screenshot.png)
+Groundhog was called **MacroRecorder** up to version 1.1.13. Its settings carry over by themselves: the first
+start of Groundhog copies them from the old app data folder (which stays as it was) and moves **Start at Login**
+over to the new program.
 
-## What it does
+---
 
-- **Records** mouse moves, clicks, drags, scrolling, key presses, shortcuts and typed text, plus which window
-  you were working in.
-- **Shows each step in a list** you can edit, reorder, copy, disable, undo and redo.
-- **Plays it back exactly:** clicks land on the same pixel, and the timing is kept. Faster, slower, or repeated.
-- **Previews a step** when you point at it: a mouse move's path, or the spot where a click lands.
-- **Global hotkeys** work from any program: **F9** records, **F10** plays, **Esc** stops.
-- **Decides as it plays:** variables, If / Else, loops that end, calculations, random waits and values, and
-  questions that ask you for a text while playing.
-- **Sees the screen:** finds a picture or a word on the screen, waits for it and clicks it wherever it is, and
-  reads text into a variable. Clicks recorded with **Find Clicked Buttons by Picture** still hit their button
-  after a window has moved.
-- **Runs without opening it:** a hotkey for each macro, schedules, and desktop shortcuts.
-- **Ask AI** steps, answered by an AI model on your own PC (free, with LM Studio).
-- **Safe to stop:** moving the mouse or pressing a key stops playback, and held buttons or keys are always
-  released.
-- **English or Spanish (Español):** chosen at the first start, changed any time in **File ▸ Settings ▸ Language**.
-- **38 color themes**, including popular editor schemes (see the credits below).
+## How to use it
 
-## Download
-
-Get the latest version from the [Releases page](https://github.com/cincottash/Groundhog/releases/latest):
-
-| System | File |
-|---|---|
-| Windows 10 or 11 | `Groundhog.exe`: download and double-click. |
-| Linux (x86-64), **experimental** | `Groundhog-x86_64.AppImage`: download, make it executable (`chmod +x Groundhog-x86_64.AppImage`), run it. Read [Linux (experimental)](#linux-experimental) first. |
-
-Windows may warn that the app is from an unknown publisher (it isn't code-signed). Choose **More info → Run
-anyway**. Programs that watch the keyboard and mouse sometimes get flagged by antivirus tools for the same reason.
-On Linux, see [Linux (experimental)](#linux-experimental).
-
-## First run
+### First run
 
 <img src=".github/readme/dialog-language.png" alt="The first start's question, in English and Spanish: which language the app should use" width="420" align="right">
 
@@ -66,7 +115,7 @@ questions show again.
 
 Your macros are saved wherever you choose when you save them.
 
-## Record and play
+### Record and play
 
 | To | Do this |
 |---|---|
@@ -79,39 +128,26 @@ Your macros are saved wherever you choose when you save them.
 Clicks on the app's own window and the hotkeys themselves are never recorded. A macro started by a hotkey such
 as Ctrl+Alt+1 waits until you let go of Ctrl and Alt, so its first keys aren't taken as shortcuts.
 
-## The step list
+### The step list
 
-### Selecting steps
+**Selecting.** Click a step, Ctrl+click to add one, Shift+click for a range. Or press anywhere in the list,
+including the empty space below the steps, and drag a box over the steps you want, as in File Explorer. Hold
+Ctrl to add to the selection; drag past the top or bottom edge to scroll. Clicking empty space clears the
+selection. Right-click a step for its commands (edit, play from it, cut, copy, group…).
 
-![A selection box dragged up from the empty space under the steps, with five steps selected](.github/readme/select.png)
-
-Click a step, Ctrl+click to add one, Shift+click for a range. Or press anywhere in the list, including the empty
-space below the steps, and drag a box over the steps you want, as in File Explorer. Hold Ctrl to add to the
-selection; drag past the top or bottom edge to scroll. Clicking empty space clears the selection. Right-click a
-step for its commands (edit, play from it, cut, copy, group…).
-
-### Previewing a step
-
-![The pointer on a Left Double-Click step: the spot where it clicks is shown beside the list](.github/readme/preview-click.png)
-
-The row under the pointer is lightly highlighted (a selected row more strongly). Point at a mouse step, anywhere
-on its row. A small animated picture appears beside the list: a move's path
-traced at its recorded speed (as in the picture at the top), or the spot where it clicks or scrolls, with a map
-of your screens in the corner. Turn it off with **View ▸ Preview Steps on Hover**.
-
-### Editing a step
+**Previewing.** The row under the pointer is lightly highlighted (a selected row more strongly). Point at a mouse
+step, anywhere on its row: a small animated picture appears beside the list, with a map of your screens in the
+corner (the animation at the top of this page). Turn it off with **View ▸ Preview Steps on Hover**.
 
 <img src=".github/readme/dialog-mouse_click.png" alt="The editor for a click: position, button, single or double click, label, comment and pause" width="420" align="right">
 
-Double-click a step (or press **F2**) to change it. Double-click the **Label** or **Comment** column to type
-there.
+**Editing.** Double-click a step (or press **F2**) to change it. Double-click the **Label** or **Comment** column
+to type there. **Use Mouse Position…** fills in the position from the screen. While an editor is open, **F8**
+captures the spot under the pointer (and its color, for Wait for Pixel Color).
 
-**Use Mouse Position…** fills in the position from the screen. While an editor is open, **F8** captures the spot
-under the pointer (and its color, for Wait for Pixel Color).
-
-The **Show** drop-down above the list hides kinds of steps: moves, clicks, keys, waits, windows (hidden steps
-still play). Its menu stays open while you tick several. The selected step's position is marked
-on the screen with a red ring (**View ▸ Mark Selected Step on Screen**).
+**Showing only some steps.** The **Show** drop-down above the list hides kinds of steps: moves, clicks, keys,
+waits, windows (hidden steps still play). Its menu stays open while you tick several. The selected step's
+position is marked on the screen with a red ring (**View ▸ Mark Selected Step on Screen**).
 
 <img src=".github/readme/menu-show.png" alt="The Show drop-down with Moves and Waits unticked: Show: 3 of 5" width="155">
 
@@ -142,8 +178,6 @@ pick that label. "3 times" plays the part three times in total.
 <br clear="right">
 
 ### Variables, conditions and groups
-
-![A macro with a Log In group, a Read Text step, an If with an Ask AI step inside and an Else, and a folded Report group](.github/readme/list-logic.png)
 
 ![The Add menu, with Variables and Conditions open: Set Variable, If, Else, End If, Read Text From Screen, Ask AI](.github/readme/menu-add-logic.png)
 
@@ -184,8 +218,6 @@ The **Functions…** button in the editors lists them too.
 
 ### Finding things on the screen
 
-<img src=".github/readme/dialog-find_image.png" alt="The Click Image editor: the picture to find, where to look, tolerance, what to do, how long to wait" width="420" align="right">
-
 - **Find Image / Click Image / Wait for Image:** **Capture From Screen…** shows a still picture of your screens;
   drag a box around a button or an icon. Playing, the step looks for that picture (in an area, or everywhere),
   can wait for it, and moves to it or clicks it wherever it is now.
@@ -195,8 +227,6 @@ The **Functions…** button in the editors lists them too.
   it landed on, and when playing it clicks that picture wherever it is.
 - **Move / Resize Window** puts a program's window at a position and size, or maximizes, minimizes or restores
   it. **Save Screenshot** saves the screen or an area as a PNG file.
-
-<br clear="right">
 
 ### Keyboard shortcuts
 
@@ -213,7 +243,7 @@ The **Functions…** button in the editors lists them too.
 | **Ctrl+G** / **Ctrl+Shift+G** | Group the selected steps; ungroup |
 | **←** / **→** on a group | Fold it; show its steps |
 
-## Playing macros without opening them
+### Playing macros without opening them
 
 <img src=".github/readme/dialog-schedules.png" alt="The Schedules window: a report every weekday at 8:30 AM, and an orders macro every 30 minutes, with the next time each plays" width="460" align="right">
 
@@ -228,9 +258,7 @@ The **Functions…** button in the editors lists them too.
 
 <br clear="right">
 
-<img src=".github/readme/dialog-schedule-calendar.png" alt="Add Schedule with the calendar open: a month to click the day in, and columns of hours and minutes" width="600">
-
-## Ask AI
+### Ask AI
 
 **Variables and Conditions ▸ Ask AI** sends a prompt (with variables in it, for example
 `Write a short reply to: {=clipboard()}`) to an AI model and keeps the answer in a variable, ready for a Text
@@ -238,11 +266,11 @@ step or an If. By default it asks [LM Studio](https://lmstudio.ai)'s local serve
 private. Load a model in LM Studio and start its server in its Developer tab. **File ▸ Settings ▸ AI Server…**
 can point it at any other server that speaks the OpenAI API (Ollama: `http://localhost:11434/v1`).
 
-## Options
+### Options
 
 Each card folds to its title with **Hide ▾** / **Show ▴**.
 
-### Playback
+#### Playback
 
 <img src=".github/readme/card-playback.png" alt="The Playback card" width="300" align="right">
 
@@ -262,7 +290,7 @@ Each card folds to its title with **Hide ▾** / **Show ▴**.
 
 <br clear="right">
 
-### Recording
+#### Recording
 
 <img src=".github/readme/card-recording.png" alt="The Recording card" width="300" align="right">
 
@@ -278,7 +306,7 @@ Each card folds to its title with **Hide ▾** / **Show ▴**.
 
 <br clear="right">
 
-### Hotkeys
+#### Hotkeys
 
 <img src=".github/readme/card-hotkeys.png" alt="The Hotkeys card" width="300" align="right">
 
@@ -291,17 +319,10 @@ so those keys work normally the rest of the time.
 
 <br clear="right">
 
-### Themes
+#### Themes
 
-<img src=".github/readme/menu-theme-dark.png" alt="View, Theme, Dark Themes: the list of 24 dark themes" width="300" align="right">
-
-**View ▸ Theme** has 24 dark and 14 light themes, or **Match Operating System**.
-
-Hover over a theme to preview it; click to keep it.
-
-<br clear="right">
-
-#### Your own themes
+**View ▸ Theme** has 24 dark and 14 light themes, or **Match Operating System**. Hover over a theme to preview
+it; click to keep it.
 
 <img src=".github/readme/menu-theme-custom.png" alt="View, Theme: Custom Themes with an imported theme, and Import Theme, Export Current Theme and Remove Custom Theme" width="360" align="right">
 
@@ -313,6 +334,8 @@ Two kinds of file work:
 - **A VS Code color theme**, as it comes (comments and all). Its editor, sidebar and button colors are used.
 - **A Groundhog theme.** **Export Current Theme…** saves the theme in use as one; change its colors and
   import it.
+
+**Remove Custom Theme** takes an imported theme off the list.
 
 <br clear="right">
 
@@ -347,9 +370,7 @@ If the text would be hard to read on the background, the Activity log says so.
 
 </details>
 
-**Remove Custom Theme** takes an imported theme off the list.
-
-### Window opacity
+#### Window opacity
 
 **View ▸ Window Opacity** makes the whole window see-through, so a program behind it stays visible (handy with
 **Always on Top**). Drag **Opacity** and the window changes as you go; it keeps that level until you change it.
@@ -361,10 +382,12 @@ can't be see-through.
 
 On Linux it depends on the desktop and often does nothing, especially on Wayland.
 
-### Activity
+#### Activity
 
 The log at the bottom right says what happened and when. **View ▸ Detailed Activity Log** also lists every step
 played.
+
+---
 
 ## Reference
 
@@ -530,6 +553,8 @@ both start. On Linux it also records and plays back for real on a virtual X11 di
 - **Pull requests:** the built files are kept with the run for 14 days (open the run, then **Artifacts**).
 - **Every merge into `main`:** a new release is published with both files, numbered automatically
   (v1.0.1 → v1.0.2). Put `[minor]` or `[major]` in the pull request's **title** for v1.1.0 or v2.0.0.
+- **The exe's version** (its Properties in File Explorer) is the release's own: CMake fills it into
+  `packaging/app.rc.in`.
 
 </details>
 
@@ -543,7 +568,7 @@ both start. On Linux it also records and plays back for real on a virtual X11 di
 | `src/app` | The window, cards, menus, step editor, themes, settings and app data folder; Macro Hotkeys and Schedules (`AutoRunDialogs`); the screen-area picker (`ScreenPicker`); the language choice (`Language`). |
 | `src/app/i18n` | The translations: `es.json` holds every English text the app shows with its Spanish. Text in the code goes through `T("…")` (`src/core/Tr.h`); text without an entry shows in English. |
 | `resources` | Icon and small images used by the themes. |
-| `packaging` | Windows icon and version info, the icon tool, the Linux desktop entry. |
+| `packaging` | Windows icon and version info (`app.rc.in`), the icon tool, the Linux desktop entry. |
 
 </details>
 
