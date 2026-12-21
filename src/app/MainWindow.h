@@ -73,6 +73,7 @@ public:
     // The step list's right-click menu at this point of its viewport (null while recording or playing). The caller
     // shows it; public so tests can read it without opening it.
     QMenu* stepMenu(QPoint viewportPos);
+    class Cards* cards() const { return m_cards; }   // the cards (tests drag and lock them)
     inline static QString desktopForTests;     // Create Desktop Shortcut writes here instead of the desktop
     inline static QString updateUrlForTests;   // Check for Updates asks this address instead of GitHub
 
@@ -85,12 +86,11 @@ private:
     enum class State { Idle, Countdown, Recording, Playing };
     enum class PlayRange { All, Selection, FromSelected, UpToSelected, ThisStep };
     enum class RecordWhere { End, AfterSelection, New };
-    struct Card { QFrame* frame; QWidget* body; QToolButton* toggle; };
 
     // building
     void buildMenus();
     void buildUi();
-    QFrame* makeCard(const QString& title, QVBoxLayout** body, QWidget* headerExtra = nullptr);
+    QFrame* makeCard(const QString& title, QVBoxLayout** body);
     QWidget* buildPlaybackCard();
     QWidget* buildRecordingCard();
     QWidget* buildHotkeysCard();
@@ -98,7 +98,7 @@ private:
     QWidget* buildActivityCard();
     QMenu* buildAddMenu(QWidget* parent);
     void setCardOpen(const QString& name, bool open, bool save = true);
-    void updateStretch();
+    void fitLeftColumn();   // the left column's usual width: what its cards need (in Spanish the labels run longer)
 
     // state
     void setState(State s);
@@ -229,9 +229,13 @@ private:
 
     // widgets
     QLabel *m_fileLabel = nullptr, *m_pill = nullptr;
+    QString m_fileText;                      // the header's file name and counts, whole (m_fileLabel shows what fits)
+    void showFileText();
     QToolButton* m_notKept = nullptr;   // header link while Don't Keep App Data is on
     QToolButton* m_limits = nullptr;    // header link where the input method reaches only some programs (Wayland)
-    QHash<QString, Card> m_cards;
+    class Cards* m_cards = nullptr;          // the cards: folding, dragging, locks, the left column's width
+    QCheckBox* m_lockBox = nullptr;          // Lock Cards in plain sight, in the header (the same as m_lockAct)
+    QAction* m_lockAct = nullptr;            // View > Lock Cards
     QVBoxLayout* m_rightCol = nullptr;
     class QScrollArea* m_leftScroll = nullptr;   // the Playback, Recording and Hotkeys cards
     QWidget *m_actionsCard = nullptr, *m_activityCard = nullptr;

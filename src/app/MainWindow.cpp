@@ -5,6 +5,9 @@
 #include "ActionTable.h"
 #include "AppData.h"
 #include "AutoRunDialogs.h"
+#include "CardMover.h"
+#include "Cards.h"
+#include "PanelEdge.h"
 #include "FileDialogs.h"
 #include "Language.h"
 #include "ThemeFile.h"
@@ -209,17 +212,21 @@ MainWindow::MainWindow(Settings& s, bool hotkeys, QWidget* parent)
     m_player = new core::Player(m_backend->injector(), this);
     setWindowIcon(QIcon(QStringLiteral(":/icon.svg")));
     themes::setCustom(themefile::fromStored(m_s.customThemes));   // imported themes, before the Theme menu is built
+    m_cards = new Cards(m_s, this);
+    connect(m_cards, &Cards::changed, this, [this] { saveSettingsSoon(); });
+    connect(m_cards, &Cards::toggled, this, [this](const QString& title, bool open) {
+        if (title != QLatin1String("ACTIVITY")) return;   // View > Show Activity Log follows the Activity card
+        m_s.showLog = open;
+        if (m_logAct && m_logAct->isChecked() != open) {
+            const QSignalBlocker b(m_logAct);
+            m_logAct->setChecked(open);
+        }
+    });
     buildMenus();
     buildUi();
     applyTheme();
-    // The left column as wide as its cards need (in Spanish the labels run longer): nothing cut at its right edge
-    if (QWidget* inner = m_leftScroll->widget()) {
-        inner->ensurePolished();
-        for (QWidget* w : inner->findChildren<QWidget*>()) w->ensurePolished();
-        const int need = inner->minimumSizeHint().width() + m_leftScroll->verticalScrollBar()->sizeHint().width() + 2;
-        m_leftScroll->setMinimumWidth(qMax(330, need));
-        m_leftScroll->setMaximumWidth(qMax(400, need));
-    }
+    // The left column as wide as its cards need (nothing cut at its right edge), or as wide as it was dragged
+    fitLeftColumn();
 
     connect(m_backend, &platform::Backend::rawEvent, &m_recorder, &core::Recorder::feed);
     connect(m_backend, &platform::Backend::hotkeyPressed, this, &MainWindow::onHotkey);
@@ -604,11 +611,24 @@ void MainWindow::buildMenus()
     m_previewAct->setChecked(m_s.showPreview);
     m_previewAct->setToolTip(T("Pointing at a mouse step in the list shows its path or position, animated."));
     connect(m_previewAct, &QAction::toggled, this, [this](bool on) { m_s.showPreview = on; if (!on) showPreview(-1); saveSettingsSoon(); });
+    // Lock Cards: no card can be dragged (each card's padlock locks it alone), as in yt-arch; also a box in the header
+    m_lockAct = m_viewMenu->addAction(T("Lock &Cards"));
+    m_lockAct->setCheckable(true);
+    m_lockAct->setChecked(m_s.lockCards);
+    m_lockAct->setToolTip(T("Every card stays where it is while this is on: none can be dragged. A card's padlock "
+                            "locks that card alone."));
+    connect(m_lockAct, &QAction::toggled, this, [this](bool on) {
+        m_s.lockCards = on;
+        if (m_lockBox && m_lockBox->isChecked() != on) m_lockBox->setChecked(on);   // the box in the header shows the same
+        m_cards->setLocked(on);
+        saveSettingsSoon();
+    });
     m_viewMenu->addSeparator();
     m_viewMenu->addAction(T("&Reset View Options"), this, [this] {
         m_s.resetView();
         for (QAction* a : m_themeGroup->actions()) a->setChecked(a->data().toString() == m_s.theme);
-        for (auto it = m_cards.cbegin(); it != m_cards.cend(); ++it) setCardOpen(it.key(), true, false);
+        if (m_lockAct->isChecked()) m_lockAct->setChecked(false);
+        m_cards->resetView();   // every card open, unlocked, at its usual place; the left column at its usual width
         m_logAct->setChecked(true);
         for (QAction* a : {m_markerAct, m_previewAct}) { const QSignalBlocker b(a); a->setChecked(true); }
         m_opacitySlider->setValue(m_s.windowOpacity);   // also updates the value shown beside it
@@ -710,65 +730,36 @@ QMenu* MainWindow::buildAddMenu(QWidget* parent)
     return menu;
 }
 
-QFrame* MainWindow::makeCard(const QString& title, QVBoxLayout** body, QWidget* headerExtra)
+// The cards are Cards' (as yt-arch's): a padlock and Hide/Show in the title row, dragged in their column or into the
+// other one, the left column's width dragged at its edge. The title is the card's name in the settings and in the
+// code: shown translated, kept in English.
+QFrame* MainWindow::makeCard(const QString& title, QVBoxLayout** body)
 {
-    auto* frame = new QFrame;
-    frame->setObjectName(QStringLiteral("card"));
-    auto* lay = new QVBoxLayout(frame);
-    lay->setContentsMargins(14, 10, 14, 12);
-    lay->setSpacing(8);
-    auto* head = new QHBoxLayout;
-    // The title is the card's name in the settings (folded cards) and in the code: shown translated, kept in English
-    auto* t = new QLabel(QCoreApplication::translate("app", title.toUtf8().constData()));
-    t->setObjectName(QStringLiteral("cardTitle"));
-    head->addWidget(t);
-    head->addStretch();
-    if (headerExtra) head->addWidget(headerExtra);
-    auto* toggle = linkButton(T("Hide ▾"));
-    head->addWidget(toggle);
-    lay->addLayout(head);
-    auto* b = new QWidget;
-    auto* bl = new QVBoxLayout(b);
-    bl->setContentsMargins(0, 0, 0, 0);
-    bl->setSpacing(8);
-    lay->addWidget(b, 1);
-    *body = bl;
-    m_cards.insert(title, {frame, b, toggle});
-    connect(toggle, &QToolButton::clicked, this, [this, title] {
-        const Card& c = m_cards[title];
-        setCardOpen(title, !c.body->isVisibleTo(c.frame));
-    });
-    return frame;
+    return m_cards->make(title, body);
 }
 
 void MainWindow::setCardOpen(const QString& name, bool open, bool save)
 {
-    if (!m_cards.contains(name)) return;
-    const Card& c = m_cards[name];
-    c.body->setVisible(open);
-    c.toggle->setText(open ? T("Hide ▾") : T("Show ▴"));
-    c.frame->setSizePolicy(QSizePolicy::Preferred, open ? QSizePolicy::Preferred : QSizePolicy::Maximum);
-    m_s.foldedCards.removeAll(name);
-    if (!open) m_s.foldedCards << name;
-    if (name == QLatin1String("ACTIVITY")) {
-        m_s.showLog = open;
-        if (m_logAct && m_logAct->isChecked() != open) {
-            const QSignalBlocker b(m_logAct);
-            m_logAct->setChecked(open);
-        }
-    }
-    updateStretch();
-    if (save) saveSettingsSoon();
+    m_cards->setOpen(name, open, save);
 }
 
-void MainWindow::updateStretch()
+void MainWindow::fitLeftColumn()
 {
-    if (!m_rightCol) return;
-    const bool actionsOpen = !m_s.foldedCards.contains(QStringLiteral("ACTIONS"));
-    const bool logOpen = !m_s.foldedCards.contains(QStringLiteral("ACTIVITY"));
-    m_rightCol->setStretchFactor(m_actionsCard, actionsOpen ? 3 : 0);
-    m_rightCol->setStretchFactor(m_activityCard, logOpen ? 1 : 0);
-    m_rightCol->setStretch(m_rightCol->count() - 1, (actionsOpen || logOpen) ? 0 : 1);  // trailing spacer
+    // The usual width of the left column: what its usual cards need (in Spanish the labels run longer), with the
+    // scroll bar, never under 330 px; a width dragged at its edge is kept apart from it.
+    QWidget* inner = m_leftScroll ? m_leftScroll->widget() : nullptr;
+    if (!inner) return;
+    inner->ensurePolished();
+    for (QWidget* w : inner->findChildren<QWidget*>()) w->ensurePolished();
+    int need = 0;
+    for (const QString& t : {QStringLiteral("PLAYBACK"), QStringLiteral("RECORDING"), QStringLiteral("HOTKEYS")})
+        if (QFrame* f = m_cards->frame(t)) {
+            f->ensurePolished();
+            need = qMax(need, f->minimumSizeHint().width());
+        }
+    need += m_leftScroll->verticalScrollBar()->sizeHint().width() + 2;
+    m_cards->setUsualLeftWidth(qMax(330, need));
+    m_cards->setLeftWidth(m_s.leftWidth > 0 ? m_s.leftWidth : m_cards->usualLeftWidth(), false);
 }
 
 void MainWindow::buildUi()
@@ -788,6 +779,10 @@ void MainWindow::buildUi()
     title->setObjectName(QStringLiteral("appTitle"));
     m_fileLabel = new QLabel;
     m_fileLabel->setObjectName(QStringLiteral("muted"));
+    // It takes the header's spare room and shows what fits ("…" and the whole in its tooltip): with Lock Cards and a
+    // long status beside it a long file name doesn't fit a narrow window
+    m_fileLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    m_fileLabel->installEventFilter(this);
     m_pill = new QLabel;
     m_pill->setObjectName(QStringLiteral("pill"));
     hl->addWidget(title);
@@ -808,16 +803,31 @@ void MainWindow::buildUi()
     m_limits->setVisible(!m_backend->limitedTag().isEmpty());
     connect(m_limits, &QToolButton::clicked, this, [] { QDesktopServices::openUrl(QUrl(kRepoUrl + QStringLiteral("#linux-experimental"))); });
     hl->addWidget(m_limits);
+    // Lock Cards in plain sight, not only in the View menu, as in yt-arch
+    m_lockBox = new QCheckBox(T("Lock Cards"));
+    m_lockBox->setProperty("testId", QStringLiteral("lockCards"));
+    m_lockBox->setToolTip(T("Every card stays where it is while this is on: none can be dragged. A card's padlock "
+                            "locks that card alone."));
+    m_lockBox->setChecked(m_s.lockCards);
+    connect(m_lockBox, &QCheckBox::toggled, this, [this](bool on) {
+        if (m_lockAct && m_lockAct->isChecked() != on) m_lockAct->setChecked(on);   // the menu item does the rest
+    });
+    hl->addSpacing(10);
+    hl->addWidget(m_lockBox);
     hl->addSpacing(10);
     hl->addWidget(m_pill);
     outer->addWidget(header);
 
-    // Columns
-    auto* cols = new QHBoxLayout;
+    // Columns: a widget of their own, so the right column can be put in a scroll area (Cards::setup) and the edge
+    // between them sits in its gap (PanelEdge)
+    auto* columns = new QWidget;
+    columns->setObjectName(QStringLiteral("columns"));
+    auto* cols = new QHBoxLayout(columns);
     cols->setContentsMargins(14, 14, 14, 14);
     cols->setSpacing(14);
 
     auto* leftInner = new QWidget;
+    leftInner->setObjectName(QStringLiteral("leftColumnInner"));
     auto* left = new QVBoxLayout(leftInner);
     left->setContentsMargins(0, 0, 0, 0);
     left->setSpacing(14);
@@ -826,16 +836,16 @@ void MainWindow::buildUi()
     left->addWidget(buildHotkeysCard());
     left->addStretch(1);
     auto* scroll = new QScrollArea;
+    scroll->setObjectName(QStringLiteral("leftColumn"));
     scroll->setWidget(leftInner);
     scroll->setWidgetResizable(true);
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scroll->setFrameShape(QFrame::NoFrame);
-    scroll->setMinimumWidth(330);
-    scroll->setMaximumWidth(400);
     m_leftScroll = scroll;
-    cols->addWidget(scroll);
+    cols->addWidget(scroll, 0);
 
     auto* rightW = new QWidget;
+    rightW->setObjectName(QStringLiteral("rightColumnInner"));
     m_rightCol = new QVBoxLayout(rightW);
     m_rightCol->setContentsMargins(0, 0, 0, 0);
     m_rightCol->setSpacing(14);
@@ -845,7 +855,12 @@ void MainWindow::buildUi()
     m_rightCol->addWidget(m_activityCard);
     m_rightCol->addStretch(0);
     cols->addWidget(rightW, 1);
-    outer->addLayout(cols, 1);
+    outer->addWidget(columns, 1);
+    // Any card can be dragged to another place in its column or into the other one; the step list takes most of the
+    // spare height and the log a part, wherever they are.
+    m_cards->setup(left, leftInner, scroll, {QStringLiteral("PLAYBACK"), QStringLiteral("RECORDING"), QStringLiteral("HOTKEYS")},
+                   m_rightCol, rightW, {QStringLiteral("ACTIONS"), QStringLiteral("ACTIVITY")},
+                   {QStringLiteral("ACTIONS"), QStringLiteral("ACTIVITY")});
 
     // Bottom bar
     auto* bottom = new QFrame;
@@ -893,11 +908,10 @@ void MainWindow::buildUi()
         {m_table, "table"}, {m_showBtn, "showFilter"}, {m_log, "log"}, {m_pill, "pill"}, {m_fileLabel, "fileLabel"}};
     for (const auto& [o, id] : ids) o->setProperty("testId", QString::fromLatin1(id));
     for (auto it = m_filters.cbegin(); it != m_filters.cend(); ++it) it.value()->setProperty("testId", QStringLiteral("filter_") + it.key());
-    for (auto it = m_cards.cbegin(); it != m_cards.cend(); ++it) it.value().toggle->setProperty("testId", QStringLiteral("fold_") + it.key());
+    // (each card's Hide/Show link is fold_NAME and its padlock lock_NAME: Cards::make)
 
-    for (const QString& name : std::as_const(m_s.foldedCards)) setCardOpen(name, false, false);
+    // The folds were applied by Cards::setup; a log hidden with View > Show Activity Log is a folded Activity card
     if (!m_s.showLog) setCardOpen(QStringLiteral("ACTIVITY"), false, false);
-    updateStretch();
 }
 
 QWidget* MainWindow::buildPlaybackCard()
@@ -1414,7 +1428,8 @@ void MainWindow::updateHeader()
     m.actions = m_model.actions();
     const int n = m_model.rowCount();
     const QString count = n == 1 ? T("1 action") : T("%1 actions").arg(QLocale().toString(n));
-    m_fileLabel->setText(QStringLiteral("%1%2  ·  %3  ·  %4").arg(name, m_dirty ? QStringLiteral("*") : QString(), count, seconds(m.totalMs())));
+    m_fileText = QStringLiteral("%1%2  ·  %3  ·  %4").arg(name, m_dirty ? QStringLiteral("*") : QString(), count, seconds(m.totalMs()));
+    showFileText();
     setWindowTitle(QStringLiteral("%1%2 – " APP_NAME).arg(name, m_dirty ? QStringLiteral("*") : QString()));
 }
 
@@ -1585,6 +1600,15 @@ void MainWindow::applyOpacity()
         if (followsOpacity(w) && qAbs(w->windowOpacity() - level) > 0.01) w->setWindowOpacity(level);
 }
 
+void MainWindow::showFileText()
+{
+    if (!m_fileLabel) return;
+    const QString shown = m_fileLabel->fontMetrics().elidedText(m_fileText, Qt::ElideRight, qMax(0, m_fileLabel->width()));
+    if (m_fileLabel->text() != shown) m_fileLabel->setText(shown);
+    m_fileLabel->setToolTip(shown != m_fileText ? m_fileText : QString());
+    m_fileLabel->setProperty("fullText", m_fileText);
+}
+
 void MainWindow::fitValueColumn()
 {
     if (!m_s.fitValueColumn || !m_table) return;
@@ -1602,6 +1626,7 @@ void MainWindow::fitValueColumn()
 bool MainWindow::eventFilter(QObject* watched, QEvent* e)
 {
     if (e->type() == QEvent::Resize && m_table && watched == m_table->viewport()) fitValueColumn();
+    if (watched == m_fileLabel && (e->type() == QEvent::Resize || e->type() == QEvent::Polish)) showFileText();
     // Polish: a popup made later (a new context menu or drop-down list) gets the level before it's first shown
     if ((e->type() == QEvent::Show || e->type() == QEvent::Polish) && watched->isWidgetType()) {
         auto* w = static_cast<QWidget*>(watched);

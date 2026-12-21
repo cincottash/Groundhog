@@ -18,6 +18,11 @@ void fields(Settings& s, F&& f)
     f("language", s.language);
     f("theme", s.theme);
     f("folded_cards", s.foldedCards);
+    f("lock_cards", s.lockCards);
+    f("locked_cards", s.lockedCards);
+    f("left_cards", s.leftCards);
+    f("right_cards", s.rightCards);
+    f("left_width", s.leftWidth);
     f("show_log", s.showLog);
     f("detailed_log", s.detailedLog);
     f("always_on_top", s.alwaysOnTop);
@@ -216,6 +221,11 @@ void Settings::resetView()
     const Settings d;
     theme = d.theme;
     foldedCards = d.foldedCards;
+    lockCards = d.lockCards;
+    lockedCards = d.lockedCards;
+    leftCards = d.leftCards;
+    rightCards = d.rightCards;
+    leftWidth = d.leftWidth;
     showLog = d.showLog;
     detailedLog = d.detailedLog;
     alwaysOnTop = d.alwaysOnTop;
@@ -234,6 +244,9 @@ void Settings::resetOptions()
     const QString keepTheme = theme;
     const QStringList keepFolded = foldedCards;
     const bool keepLog = showLog, keepDetail = detailedLog, keepTop = alwaysOnTop;
+    const bool keepLockAll = lockCards;   // where the cards are and how they're locked is part of the view
+    const QStringList keepLocked = lockedCards, keepLeft = leftCards, keepRight = rightCards;
+    const int keepLeftWidth = leftWidth;
     const int keepOpacity = windowOpacity;
     const QStringList keepThemes = customThemes;
     const QList<MacroHotkey> keepHotkeys = macroHotkeys;
@@ -253,6 +266,11 @@ void Settings::resetOptions()
     lastFolder = keepFolder;
     theme = keepTheme;
     foldedCards = keepFolded;
+    lockCards = keepLockAll;
+    lockedCards = keepLocked;
+    leftCards = keepLeft;
+    rightCards = keepRight;
+    leftWidth = keepLeftWidth;
     showLog = keepLog;
     detailedLog = keepDetail;
     alwaysOnTop = keepTop;

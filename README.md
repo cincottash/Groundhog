@@ -47,6 +47,12 @@ Free and open source (GPL-3.0). One file to download: nothing to install.
 </td>
 </tr>
 <tr>
+<td colspan="2" valign="top">
+<img src=".github/readme/cards-drag.png" alt="The Recording card being dragged into the right column: a see-through copy under the pointer, and the card itself faint between the step list and the Activity log, where it will land"><br>
+<b>Arrange the window your way.</b> Drag any card by its title into either column; the others slide aside. A padlock keeps a card in place, and <b>Lock Cards</b> keeps them all.
+</td>
+</tr>
+<tr>
 <td width="50%" valign="top">
 <img src=".github/readme/select.png" alt="A selection box dragged up from the empty space under the steps, with five steps selected"><br>
 <b>Edit like a list.</b> Drag a box over steps, cut, copy, reorder, disable, undo and redo.
@@ -270,6 +276,17 @@ can point it at any other server that speaks the OpenAI API (Ollama: `http://loc
 
 Each card folds to its title with **Hide ▾** / **Show ▴**.
 
+**Moving the cards.** Drag a card by its title (or any empty part of it) to another place, in its column or the
+other one. A see-through copy follows the pointer, the card shows faint where it will land, and the other cards
+slide aside. Let go outside the columns and everything goes back. The step list takes most of the spare height
+and the Activity log a part, wherever they are; a column with more than fits scrolls, also while a card is held
+near its edge.
+
+- **Locking:** a card's padlock keeps it in place (the others move around it). **Lock Cards**, at the top of the
+  window or in **View**, keeps every card still.
+- **The left column's width:** drag the edge between the columns; double-click it for the usual width.
+- Where the cards are, their locks and the width are kept. **View ▸ Reset View Options** puts them all back.
+
 #### Playback
 
 <img src=".github/readme/card-playback.png" alt="The Playback card" width="300" align="right">
@@ -409,7 +426,8 @@ played.
   Combine Into Click or Key Press (a button down + up, or key down + up), Find and Replace, Group Selected Steps,
   Ungroup, Fold All Groups, Unfold All Groups.
 - **View**: Theme (including Import Theme, Export Current Theme and Remove Custom Theme), Show Activity Log, Detailed Activity Log (also lists every step played), Always on Top, Window Opacity, Mark
-  Selected Step on Screen, Preview Steps on Hover, Reset View Options.
+  Selected Step on Screen, Preview Steps on Hover, Lock Cards, Reset View Options (also puts the cards, their
+  locks and the left column's width back).
 - **Help**: Project Website, Open App Data Folder, Report a Problem, Check for Updates (asks GitHub for the
   latest release; nothing is downloaded by itself), About.
 
@@ -565,7 +583,7 @@ both start. On Linux it also records and plays back for real on a virtual X11 di
 |---|---|
 | `src/core` | Macro steps and file format (`Action`), recording logic (`Recorder`), playback (`Player`), mouse paths (`Paths`), variables and expressions (`Expr`), finding pictures and phrases on the screen (`ImageFind`). No operating-system code. |
 | `src/platform` | The operating-system layer: `win/` (hooks, input, hotkeys, windows, screen pictures, text recognition in `WinOcr`), `linux/` (X11 with XRecord and XTest, `/dev/uinput` for Wayland, and the choice between them). |
-| `src/app` | The window, cards, menus, step editor, themes, settings and app data folder; Macro Hotkeys and Schedules (`AutoRunDialogs`); the screen-area picker (`ScreenPicker`); the language choice (`Language`). |
+| `src/app` | The window, cards (`Cards`; dragged by `CardMover`; the column edge, `PanelEdge`), menus, step editor, themes, settings and app data folder; Macro Hotkeys and Schedules (`AutoRunDialogs`); the screen-area picker (`ScreenPicker`); the language choice (`Language`). |
 | `src/app/i18n` | The translations: `es.json` holds every English text the app shows with its Spanish. Text in the code goes through `T("…")` (`src/core/Tr.h`); text without an entry shows in English. |
 | `resources` | Icon and small images used by the themes. |
 | `packaging` | Windows icon and version info (`app.rc.in`), the icon tool, the Linux desktop entry. |
