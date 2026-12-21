@@ -4101,6 +4101,62 @@
   {
    "en": "Start at Login now starts %1 (it was set under %2, the app's old name).",
    "es": "Abrir al iniciar sesión ahora abre %1 (estaba configurado con %2, el nombre anterior de la app)."
+  },
+  {
+   "en": "Lock &Cards",
+   "es": "&Bloquear tarjetas"
+  },
+  {
+   "en": "Lock Cards",
+   "es": "Bloquear tarjetas"
+  },
+  {
+   "en": "Every card stays where it is while this is on: none can be dragged. A card's padlock locks that card alone.",
+   "es": "Mientras esté activado, cada tarjeta se queda donde está: ninguna se puede arrastrar. El candado de una tarjeta bloquea solo esa tarjeta."
+  },
+  {
+   "en": "Drag this card (by its title or any empty part) to another place, in this column or the other one.",
+   "es": "Arrastra esta tarjeta (por su título o cualquier parte vacía) a otro lugar, en esta columna o en la otra."
+  },
+  {
+   "en": "Locked in place: its padlock unlocks it.",
+   "es": "Fija en su lugar: su candado la desbloquea."
+  },
+  {
+   "en": "Lock Cards is on: every card stays where it is.",
+   "es": "Bloquear tarjetas está activado: cada tarjeta se queda donde está."
+  },
+  {
+   "en": "Lock Cards is on: every card stays where it is (View > Lock Cards, or the box at the top of the window).",
+   "es": "Bloquear tarjetas está activado: cada tarjeta se queda donde está (Ver > Bloquear tarjetas, o la casilla en la parte superior de la ventana)."
+  },
+  {
+   "en": "Locked in place: this card can't be dragged, and the other cards move around it. Click to unlock it.",
+   "es": "Fija en su lugar: esta tarjeta no se puede arrastrar, y las demás tarjetas se mueven a su alrededor. Haz clic para desbloquearla."
+  },
+  {
+   "en": "Lock this card in place: it can't be dragged, and the other cards move around it.",
+   "es": "Fija esta tarjeta en su lugar: no se puede arrastrar, y las demás tarjetas se mueven a su alrededor."
+  },
+  {
+   "en": "Card Locked",
+   "es": "Tarjeta bloqueada"
+  },
+  {
+   "en": "Unlock Card",
+   "es": "Desbloquear tarjeta"
+  },
+  {
+   "en": "Lock Card",
+   "es": "Bloquear tarjeta"
+  },
+  {
+   "en": "Drag to make the panel wider or narrower; double-click for its usual width",
+   "es": "Arrastra para ensanchar o estrechar el panel; doble clic para su ancho habitual"
+  },
+  {
+   "en": "Reset Panel Width",
+   "es": "Restablecer el ancho del panel"
   }
  ]
 }

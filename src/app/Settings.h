@@ -37,6 +37,10 @@ struct Settings {
     // View options (View > Reset view options)
     QString theme = QStringLiteral("dark");
     QStringList foldedCards;
+    bool lockCards = false;             // View > Lock Cards (and the box in the header): no card can be dragged
+    QStringList lockedCards;            // cards locked one by one (their padlock), by name ("PLAYBACK")
+    QStringList leftCards, rightCards;  // the cards of each column, top to bottom (empty: the usual places)
+    int leftWidth = 0;                  // the left column's dragged width in px (0: what its cards need)
     bool showLog = true;
     bool detailedLog = false;
     bool alwaysOnTop = false;

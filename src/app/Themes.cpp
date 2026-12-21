@@ -127,7 +127,12 @@ QLabel#pill[tone="err"] { color: @err; background: @err_bg; }
 QLabel#pill[tone="idle"] { color: @muted; background: @track; }
 QLabel[tone="err"] { color: @err; }
 QLabel[tone="warn"] { color: @warn; }
-QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; border: none; }
+/* The scroll area, its viewport and what scrolls in it are see-through; not its scroll bars (a plain
+   "QScrollArea > QWidget > QWidget" also hit them, and they lost their look: heavy black bars; yt-arch, 2026-12-20). */
+QScrollArea { background: transparent; border: none; }
+QScrollArea > QWidget#qt_scrollarea_viewport, QScrollArea > QWidget#qt_scrollarea_viewport > QWidget { background: transparent; border: none; }
+/* Where a dragged card lands: its faint picture, nothing else (CardMover) */
+QFrame#dropSpot { background: transparent; border: none; }
 QCheckBox, QRadioButton { spacing: 8px; }
 QCheckBox::indicator { width: 16px; height: 16px; border: 1px solid @muted; border-radius: 4px; background: @input; }
 QCheckBox::indicator:hover { border-color: @accent; }
