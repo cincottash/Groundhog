@@ -132,7 +132,7 @@ Backend* createLinuxBackend(QObject* parent)
     if (uin) {
         b->setDisplayName(QStringLiteral("Wayland (uinput + XWayland)"));
         b->setLimitedTag(T("Wayland: Limited"));
-        b->setNotes(T("Wayland: playback works in every program (plain US-keyboard characters only). Recording, "
+        b->setNotes(T("Wayland: playback works in every program (only characters of the keyboard layout). Recording, "
                       "hotkeys, the active window and Stop on Mouse Move only see programs running through XWayland.")
                     + QLatin1Char(' ') + recordHelp());
         UinputInjector* raw = uin.release();

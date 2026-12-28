@@ -64,6 +64,6 @@ sudo udevadm control --reload-rules && sudo udevadm trigger
 
 The first line lets members of the `input` group use `/dev/uinput`; the second adds you to that group.
 
-Playback through `/dev/uinput` types plain US-keyboard characters. "Window Focus", "Wait for Pixel Color", "Wait for Key"
-and positions relative to a window aren't available (Wayland keeps that information private); the Activity log says when a
-step was skipped.
+Playback through `/dev/uinput` types only the characters that your keyboard layout has (accents typed with two keys
+included). "Window Focus", "Wait for Pixel Color", "Wait for Key" and positions relative to a window aren't available
+(Wayland keeps that information private); the Activity log says when a step was skipped.

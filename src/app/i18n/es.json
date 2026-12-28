@@ -3635,8 +3635,8 @@
    "es": "Esta sesión de Wayland no tiene XWayland y la aplicación no puede usar uinput: %1."
   },
   {
-   "en": "Wayland: playback works in every program (plain US-keyboard characters only). Recording, hotkeys, the active window and Stop on Mouse Move only see programs running through XWayland.",
-   "es": "Wayland: la reproducción funciona en todos los programas (solo caracteres simples del teclado de EE. UU.). La grabación, las teclas rápidas, la ventana activa y Detener al mover el mouse solo ven los programas que se ejecutan mediante XWayland."
+   "en": "Wayland: playback works in every program (only characters of the keyboard layout). Recording, hotkeys, the active window and Stop on Mouse Move only see programs running through XWayland.",
+   "es": "Wayland: la reproducción funciona en todos los programas (solo los caracteres de la distribución del teclado). La grabación, las teclas rápidas, la ventana activa y Detener al mover el mouse solo ven los programas que se ejecutan mediante XWayland."
   },
   {
    "en": "Wayland: recording and playback only work with programs running through XWayland (%1).",
@@ -3687,8 +3687,8 @@
    "es": "Las teclas rápidas globales no están disponibles en Wayland sin XWayland."
   },
   {
-   "en": "On Wayland only plain (US keyboard) characters can be typed; “%1” was skipped.",
-   "es": "En Wayland solo se pueden escribir caracteres simples (teclado de EE. UU.); se omitió “%1”."
+   "en": "On Wayland only characters of the keyboard layout can be typed; “%1” was skipped.",
+   "es": "En Wayland solo se pueden escribir los caracteres de la distribución del teclado; se omitió “%1”."
   },
   {
    "en": "On Wayland, programs can't bring other windows to the front: “Window focus” steps were skipped. Make sure the right window is in front before playing.",

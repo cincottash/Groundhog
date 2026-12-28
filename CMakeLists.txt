@@ -79,7 +79,7 @@ if(WIN32)
 else()
     list(APPEND SOURCES src/platform/linux/LinuxBackend.cpp src/platform/linux/X11Backend.cpp
                         src/platform/linux/UinputInjector.cpp src/platform/linux/LinuxKeys.cpp
-                        src/platform/linux/MouseHotplug.cpp)
+                        src/platform/linux/MouseHotplug.cpp src/platform/linux/WaylandLayout.cpp)
 endif()
 
 qt_add_executable(app WIN32 ${SOURCES})
