@@ -15,6 +15,25 @@
 
 namespace platform {
 
+namespace {
+// Under XWayland positions are real pixels, but Qt divides a screen's size by the display scaling: undo that. On
+// Wayland itself Qt's sizes already are the compositor's coordinates.
+qreal scaleOf(const QScreen* s)
+{
+    return QGuiApplication::platformName() == QLatin1String("xcb") ? s->devicePixelRatio() : 1.0;
+}
+
+QRect realRect(const QScreen* s) { return QRect(s->geometry().topLeft(), s->geometry().size() * scaleOf(s)); }
+
+QPoint pointerPosition()
+{
+    const QPoint p = QCursor::pos();
+    for (const QScreen* s : QGuiApplication::screens())
+        if (const QRect g = s->geometry(); g.contains(p)) return g.topLeft() + (p - g.topLeft()) * scaleOf(s);
+    return p;
+}
+}  // namespace
+
 std::unique_ptr<UinputInjector> UinputInjector::create(QString* whyNot)
 {
     const int fd = ::open("/dev/uinput", O_WRONLY | O_NONBLOCK | O_CLOEXEC);
@@ -24,7 +43,7 @@ std::unique_ptr<UinputInjector> UinputInjector::create(QString* whyNot)
     }
     // The whole desktop in compositor coordinates: the absolute mouse maps its range onto it.
     QRect desk;
-    for (QScreen* s : QGuiApplication::screens()) desk = desk.united(s->geometry());
+    for (const QScreen* s : QGuiApplication::screens()) desk = desk.united(realRect(s));
     if (desk.isEmpty()) desk = QRect(0, 0, 1920, 1080);
 
     bool ok = ioctl(fd, UI_SET_EVBIT, EV_KEY) == 0 && ioctl(fd, UI_SET_EVBIT, EV_SYN) == 0;
@@ -53,7 +72,7 @@ std::unique_ptr<UinputInjector> UinputInjector::create(QString* whyNot)
     return std::unique_ptr<UinputInjector>(new UinputInjector(fd, desk));
 }
 
-UinputInjector::UinputInjector(int fd, QRect desktop) : m_fd(fd), m_desktop(desktop), m_last(QCursor::pos()) {}
+UinputInjector::UinputInjector(int fd, QRect desktop) : m_fd(fd), m_desktop(desktop), m_last(pointerPosition()) {}
 
 UinputInjector::~UinputInjector()
 {

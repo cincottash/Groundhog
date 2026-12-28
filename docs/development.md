@@ -19,7 +19,7 @@ For the single self-contained exe, also install `mingw-w64-ucrt-x86_64-qt6-stati
 libwebp harfbuzz freetype libpng zlib pcre2 openssl libb2 brotli bzip2`, each with the `mingw-w64-ucrt-x86_64-` prefix), and
 configure with `-DSTATIC_BUILD=ON -DCMAKE_PREFIX_PATH=/ucrt64/qt6-static`.
 
-**Linux:** install Qt 6 (with the SVG module), CMake, Ninja and the X11 development files (`libx11-dev libxtst-dev` on
+**Linux:** install Qt 6 (with the SVG module), CMake, Ninja and the X11 development files (`libx11-dev libxtst-dev libxi-dev` on
 Debian and Ubuntu), then run the same two `cmake` commands.
 
 **Changing the icon:** it's drawn three times, so it stays clear when small: `resources/icon.svg` (64 pixels and up),
