@@ -6,6 +6,7 @@
 #include <QApplication>
 #include <QLocale>
 #include <QFont>
+#include <QFontMetrics>
 #include <QHash>
 #include <QPainter>
 #include <QPixmap>
@@ -60,6 +61,16 @@ QString ActionModel::glyph(const core::Action& a)
     return glyph(a.type);
 }
 
+// Linux desktops often have no font with these five symbols: similar ones that the usual fonts there have
+static QString drawable(const QString& glyph, const QFont& font)
+{
+    static const QHash<QString, QString> similar = {
+        {QStringLiteral("⌖"), QStringLiteral("⊕")}, {QStringLiteral("⌛"), QStringLiteral("◔")}, {QStringLiteral("⎘"), QStringLiteral("❐")},
+        {QStringLiteral("⎙"), QStringLiteral("◫")}, {QStringLiteral("⧉"), QStringLiteral("❖")}};
+    const auto it = similar.constFind(glyph);
+    return it == similar.constEnd() || QFontMetrics(font).inFontUcs4(glyph.at(0).unicode()) ? glyph : *it;
+}
+
 QPixmap ActionModel::icon(const QString& glyphText, const QColor& color, int indent)
 {
     // Symbols drawn as small monochrome pictures in the theme's text color, so they look the same size everywhere
@@ -78,7 +89,7 @@ QPixmap ActionModel::icon(const QString& glyphText, const QColor& color, int ind
     f.setPixelSize(14);
     p.setFont(f);
     p.setPen(color);
-    p.drawText(QRect(x0, 0, 18, 18), Qt::AlignCenter, glyphText + QChar(0xFE0E));  // U+FE0E: text style, not emoji
+    p.drawText(QRect(x0, 0, 18, 18), Qt::AlignCenter, drawable(glyphText, f) + QChar(0xFE0E));  // U+FE0E: text style, not emoji
     p.end();
     cache.insert(key, pm);
     return pm;
