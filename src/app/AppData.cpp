@@ -102,7 +102,8 @@ QString ask(QWidget* parent, const QString& current, bool firstRun)
         if (p.isEmpty()) return;
         if (!QDir(p).exists()) {
             if (QMessageBox::question(&d, T("Create Folder?"),
-                                      T("This folder doesn't exist. Create it?\n\n%1").arg(p)) != QMessageBox::Yes)
+                                      T("This folder doesn't exist. Create it?\n\n%1").arg(p),
+                                      QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes) != QMessageBox::Yes)
                 return;
             if (!QDir().mkpath(p)) {
                 QMessageBox::warning(&d, T("Couldn't Create Folder"), T("Couldn't create %1.").arg(p));

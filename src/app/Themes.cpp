@@ -1,9 +1,13 @@
 #include "Themes.h"
 
 #include <QApplication>
+#include <QCheckBox>
 #include <QColor>
+#include <QDialog>
+#include <QKeyEvent>
 #include <QPalette>
 #include <QProxyStyle>
+#include <QRadioButton>
 #include <QStyleFactory>
 #include <QStyleHints>
 #include <QWidget>
@@ -182,11 +186,31 @@ public:
         return QProxyStyle::styleHint(hint, option, widget, ret);
     }
 };
+
+// Enter confirms a dialog also while a check box or a radio button has the focus, as on Windows. On GNOME, Xfce and
+// similar desktops Qt lets Enter press the focused check box instead, and the dialog stayed open.
+class EnterConfirms : public QObject
+{
+public:
+    using QObject::QObject;
+    bool eventFilter(QObject* o, QEvent* e) override
+    {
+        if (e->type() != QEvent::KeyPress) return false;
+        const int key = static_cast<QKeyEvent*>(e)->key();
+        if (key != Qt::Key_Return && key != Qt::Key_Enter) return false;
+        if (!qobject_cast<QCheckBox*>(o) && !qobject_cast<QRadioButton*>(o)) return false;
+        auto* dialog = qobject_cast<QDialog*>(static_cast<QWidget*>(o)->window());
+        if (!dialog) return false;
+        QCoreApplication::sendEvent(dialog, e);
+        return true;
+    }
+};
 }  // namespace
 
 void installStyle()
 {
     QApplication::setStyle(new NoUnderlineStyle(QStyleFactory::create(QStringLiteral("Fusion"))));
+    qApp->installEventFilter(new EnterConfirms(qApp));
 }
 
 void apply(const Theme& t, QWidget* only)
