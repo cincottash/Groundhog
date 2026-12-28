@@ -44,6 +44,7 @@ public:
     explicit MainWindow(Settings& s, bool hotkeys = true, QWidget* parent = nullptr);
     ~MainWindow() override;
 
+    static QIcon appIcon();
     bool openFile(const QString& path);
     // Command line: play the open macro now (optionally a number of times), then quit if asked.
     void playFromCommandLine(int repeat, bool quitWhenDone);

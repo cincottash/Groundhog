@@ -29,6 +29,9 @@ if(STATIC_BUILD AND MINGW)
     set(CMAKE_CXX_STANDARD_LIBRARIES "${CMAKE_CXX_STANDARD_LIBRARIES} -lbz2 -lbrotlidec -lbrotlicommon -lws2_32 -lcrypt32 -liphlpapi -lbcrypt")
 endif()
 
+# Linux: link OpenGL as libGL, which Qt needs anyway. CMake's default (libOpenGL and libGLX, never called by the app) made
+# the app fail to start where libOpenGL isn't installed, such as a standard Ubuntu 26.04.
+set(OpenGL_GL_PREFERENCE LEGACY)
 find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Svg Network)
 if(STATIC_BUILD AND MINGW AND TARGET harfbuzz::harfbuzz)
     # harfbuzz's CMake package always points at its DLL; use the static library instead.
@@ -75,7 +78,8 @@ if(WIN32)
     set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/app.rc PROPERTIES OBJECT_DEPENDS ${APP_ICON})
 else()
     list(APPEND SOURCES src/platform/linux/LinuxBackend.cpp src/platform/linux/X11Backend.cpp
-                        src/platform/linux/UinputInjector.cpp src/platform/linux/LinuxKeys.cpp)
+                        src/platform/linux/UinputInjector.cpp src/platform/linux/LinuxKeys.cpp
+                        src/platform/linux/MouseHotplug.cpp src/platform/linux/WaylandLayout.cpp)
 endif()
 
 qt_add_executable(app WIN32 ${SOURCES})
@@ -134,12 +138,12 @@ if(WIN32)
 endif()
 
 if(UNIX AND NOT APPLE)
-    # X11 (XRecord + XTest, both in libXtst) for X11 sessions and XWayland; /dev/uinput needs only kernel headers.
+    # X11 (XRecord + XTest, both in libXtst; XInput in libXi) for X11 sessions and XWayland; /dev/uinput needs only kernel headers.
     find_package(X11 REQUIRED)
-    if(NOT X11_Xtst_FOUND)
-        message(FATAL_ERROR "libXtst (XTest/XRecord) development files are missing: install libxtst-dev")
+    if(NOT X11_Xtst_FOUND OR NOT X11_Xi_FOUND)
+        message(FATAL_ERROR "libXtst (XTest/XRecord) or libXi development files are missing: install libxtst-dev libxi-dev")
     endif()
-    target_link_libraries(app PRIVATE X11::X11 X11::Xtst)
+    target_link_libraries(app PRIVATE X11::X11 X11::Xtst X11::Xi)
 endif()
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")

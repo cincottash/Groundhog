@@ -3,6 +3,7 @@
 #pragma once
 
 #include "core/Input.h"
+#include "WaylandLayout.h"
 
 #include <QMutex>
 #include <QRect>
@@ -22,6 +23,7 @@ public:
     void wheel(int notches, bool horizontal) override;
     bool key(const QString& name, bool down) override;
     void typeText(const QString& ch) override;
+    void setPreciseTiming(bool on) override;
     bool focusWindow(const QString& exe, const QString& title, core::TitleMatch match) override;
     QPoint activeWindowOrigin() override;
     QString pixelColor(QPoint p) override;
@@ -32,12 +34,14 @@ private:
     UinputInjector(int fd, QRect desktop);
     void send(int type, int code, int value);
     void sync();
+    void tap(const WaylandLayout::Key& k);
     void problem(const QString& p);
 
     int m_fd;
     QRect m_desktop;
     QPoint m_last;
     QString m_problem;
+    std::unique_ptr<WaylandLayout> m_layout;
     QMutex m_mx;
 };
 

@@ -3,17 +3,65 @@
 #include "core/Tr.h"
 
 #include <QCursor>
+#include <QFile>
 #include <QGuiApplication>
+#include <QHash>
 #include <QScreen>
 
 #include <cstring>
+#include <filesystem>
 
 #include <fcntl.h>
 #include <linux/uinput.h>
 #include <sys/ioctl.h>
+#include <sys/stat.h>
+#include <sys/sysmacros.h>
 #include <unistd.h>
 
+#include <X11/keysym.h>
+
 namespace platform {
+
+namespace {
+// Under XWayland positions are real pixels, but Qt divides a screen's size by the display scaling: undo that. On
+// Wayland itself Qt's sizes already are the compositor's coordinates.
+qreal scaleOf(const QScreen* s)
+{
+    return QGuiApplication::platformName() == QLatin1String("xcb") ? s->devicePixelRatio() : 1.0;
+}
+
+QRect realRect(const QScreen* s) { return QRect(s->geometry().topLeft(), s->geometry().size() * scaleOf(s)); }
+
+QPoint pointerPosition()
+{
+    const QPoint p = QCursor::pos();
+    for (const QScreen* s : QGuiApplication::screens())
+        if (const QRect g = s->geometry(); g.contains(p)) return g.topLeft() + (p - g.topLeft()) * scaleOf(s);
+    return p;
+}
+
+// Waits until the system has registered the new device; desktops open it only then
+void waitForDevice(int fd)
+{
+    char name[64] = {};
+    if (ioctl(fd, UI_GET_SYSNAME(sizeof name), name) >= 0 && QFile::exists(QStringLiteral("/run/udev/data"))) {
+        for (int ms = 0; ms < 3000; ms += 20) {
+            std::error_code e;
+            for (const auto& f : std::filesystem::directory_iterator(std::string("/sys/devices/virtual/input/") + name, e)) {
+                const std::string event = f.path().filename().string();
+                struct stat st{};
+                if (event.rfind("event", 0) != 0 || ::stat(("/dev/input/" + event).c_str(), &st) != 0) continue;
+                if (QFile::exists(QStringLiteral("/run/udev/data/c%1:%2").arg(major(st.st_rdev)).arg(minor(st.st_rdev)))) {
+                    usleep(300000);   // and a moment for the desktop
+                    return;
+                }
+            }
+            usleep(20000);
+        }
+    }
+    usleep(300000);
+}
+}  // namespace
 
 std::unique_ptr<UinputInjector> UinputInjector::create(QString* whyNot)
 {
@@ -24,7 +72,7 @@ std::unique_ptr<UinputInjector> UinputInjector::create(QString* whyNot)
     }
     // The whole desktop in compositor coordinates: the absolute mouse maps its range onto it.
     QRect desk;
-    for (QScreen* s : QGuiApplication::screens()) desk = desk.united(s->geometry());
+    for (const QScreen* s : QGuiApplication::screens()) desk = desk.united(realRect(s));
     if (desk.isEmpty()) desk = QRect(0, 0, 1920, 1080);
 
     bool ok = ioctl(fd, UI_SET_EVBIT, EV_KEY) == 0 && ioctl(fd, UI_SET_EVBIT, EV_SYN) == 0;
@@ -49,11 +97,14 @@ std::unique_ptr<UinputInjector> UinputInjector::create(QString* whyNot)
         ::close(fd);
         return nullptr;
     }
-    usleep(300000);   // give the compositor time to pick up the new device
+    waitForDevice(fd);
     return std::unique_ptr<UinputInjector>(new UinputInjector(fd, desk));
 }
 
-UinputInjector::UinputInjector(int fd, QRect desktop) : m_fd(fd), m_desktop(desktop), m_last(QCursor::pos()) {}
+UinputInjector::UinputInjector(int fd, QRect desktop) : m_fd(fd), m_desktop(desktop), m_last(pointerPosition())
+{
+    if (QGuiApplication::platformName() == QLatin1String("xcb")) m_layout = WaylandLayout::open();
+}
 
 UinputInjector::~UinputInjector()
 {
@@ -110,9 +161,17 @@ void UinputInjector::wheel(int notches, bool horizontal)
 
 bool UinputInjector::key(const QString& name, bool down)
 {
-    const int code = lnx::evdevFromName(name == QLatin1String("AltGr") ? QStringLiteral("Alt") : name);
-    if (!code) return false;
     QMutexLocker l(&m_mx);
+    int code = 0;
+    if (name == QLatin1String("AltGr")) {
+        code = m_layout ? m_layout->altGrCode() : KEY_RIGHTALT;
+    } else {
+        // Letters, digits and signs sit on other keys in other layouts
+        WaylandLayout::Key k;
+        if (name.size() == 1 && m_layout && m_layout->find(lnx::keysymFromName(name), &k)) code = k.code;
+        else code = lnx::evdevFromName(name);
+    }
+    if (!code) return false;
     send(EV_KEY, code, down ? 1 : 0);
     sync();
     return true;
@@ -120,23 +179,54 @@ bool UinputInjector::key(const QString& name, bool down)
 
 void UinputInjector::typeText(const QString& ch)
 {
-    // uinput sends physical keys; which character they type depends on the keyboard layout, which programs
-    // aren't told on Wayland. The US layout is assumed for ASCII; other characters can't be typed this way.
+    // uinput sends physical keys; which character they type depends on the keyboard layout. XWayland knows it;
+    // without XWayland the US layout is assumed. Characters that aren't on the layout can't be typed this way.
     const QList<uint> cps = ch.toUcs4();
+    if (cps.size() == 1 && m_layout) {
+        QMutexLocker l(&m_mx);
+        WaylandLayout::Key k, accent;
+        if (m_layout->find(lnx::keysymFromChar(cps.first()), &k)) return tap(k);
+        // é as ´ and then e, where the layout has the accent as a key of its own
+        static const QHash<char16_t, unsigned long> dead = {{0x300, XK_dead_grave}, {0x301, XK_dead_acute}, {0x302, XK_dead_circumflex},
+            {0x303, XK_dead_tilde}, {0x308, XK_dead_diaeresis}, {0x30a, XK_dead_abovering}, {0x30c, XK_dead_caron}, {0x327, XK_dead_cedilla}};
+        const QString parts = ch.normalized(QString::NormalizationForm_D);
+        if (parts.size() == 2 && dead.contains(parts.at(1).unicode()) && m_layout->find(dead.value(parts.at(1).unicode()), &accent)
+            && m_layout->find(lnx::keysymFromChar(parts.at(0).unicode()), &k)) {
+            tap(accent);
+            return tap(k);
+        }
+        return problem(T("On Wayland only characters of the keyboard layout can be typed; “%1” was skipped.").arg(ch));
+    }
     int code = 0;
     bool shift = false;
     if (cps.size() != 1 || cps.first() > 0x7e || !lnx::evdevFromAscii(char(cps.first()), &code, &shift)) {
         QMutexLocker l(&m_mx);
-        problem(T("On Wayland only plain (US keyboard) characters can be typed; “%1” was skipped.").arg(ch));
+        problem(T("On Wayland only characters of the keyboard layout can be typed; “%1” was skipped.").arg(ch));
         return;
     }
     QMutexLocker l(&m_mx);
-    if (shift) { send(EV_KEY, KEY_LEFTSHIFT, 1); sync(); }
-    send(EV_KEY, code, 1);
+    tap({code, shift, false});
+}
+
+// m_mx held
+void UinputInjector::tap(const WaylandLayout::Key& k)
+{
+    const int altGr = k.altGr && m_layout ? m_layout->altGrCode() : 0;
+    if (altGr) { send(EV_KEY, altGr, 1); sync(); }
+    if (k.shift) { send(EV_KEY, KEY_LEFTSHIFT, 1); sync(); }
+    send(EV_KEY, k.code, 1);
     sync();
-    send(EV_KEY, code, 0);
+    send(EV_KEY, k.code, 0);
     sync();
-    if (shift) { send(EV_KEY, KEY_LEFTSHIFT, 0); sync(); }
+    if (k.shift) { send(EV_KEY, KEY_LEFTSHIFT, 0); sync(); }
+    if (altGr) { send(EV_KEY, altGr, 0); sync(); }
+}
+
+// Called when a playback starts (true) and ends (false)
+void UinputInjector::setPreciseTiming(bool on)
+{
+    QMutexLocker l(&m_mx);
+    if (on && m_layout) m_layout->read();
 }
 
 bool UinputInjector::focusWindow(const QString&, const QString&, core::TitleMatch)

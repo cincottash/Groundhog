@@ -200,9 +200,11 @@ QString filterKey(ActionType t)
     }
 }
 
+}  // namespace
+
 // The app's icon: three drawings, the smaller ones simpler, so it stays clear in the title bar and the taskbar.
 // The same sizes and drawings as packaging/make_icon.cpp puts in the exe.
-QIcon appIcon()
+QIcon MainWindow::appIcon()
 {
     QIcon icon;
     for (int s : {16, 20, 24, 28, 32, 40, 48, 64, 96, 128, 256}) {
@@ -212,8 +214,6 @@ QIcon appIcon()
     }
     return icon;
 }
-
-}  // namespace
 
 MainWindow::MainWindow(Settings& s, bool hotkeys, QWidget* parent)
     : QMainWindow(parent), m_s(s), m_backend(platform::Backend::create(this)), m_hotkeysEnabled(hotkeys)
@@ -407,7 +407,8 @@ void MainWindow::buildMenus()
     settings->addAction(T("Reset Settings to Defaults…"), this, [this] {
         if (QMessageBox::question(this, T("Reset Settings"),
                                   T("Reset playback, recording and hotkey settings to their defaults?\n"
-                                    "Your theme, layout and recent files are kept.")) != QMessageBox::Yes)
+                                    "Your theme, layout and recent files are kept."),
+                                  QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes) != QMessageBox::Yes)
             return;
         m_s.resetOptions();
         m_s.save(appdata::settingsFile());
@@ -814,7 +815,7 @@ void MainWindow::buildUi()
     m_limits->setProperty("testId", QStringLiteral("limits"));
     m_limits->setToolTip(m_backend->notes());
     m_limits->setVisible(!m_backend->limitedTag().isEmpty());
-    connect(m_limits, &QToolButton::clicked, this, [] { QDesktopServices::openUrl(QUrl(kRepoUrl + QStringLiteral("#linux-experimental"))); });
+    connect(m_limits, &QToolButton::clicked, this, [] { QDesktopServices::openUrl(QUrl(kRepoUrl + QStringLiteral("/blob/main/docs/linux.md#limits-on-wayland"))); });
     hl->addWidget(m_limits);
     // Lock Cards in plain sight, not only in the View menu, as in yt-arch
     m_lockBox = new QCheckBox(T("Lock Cards"));
@@ -1675,9 +1676,10 @@ void MainWindow::setDirty(bool d)
 bool MainWindow::maybeSave()
 {
     if (!m_dirty || m_model.rowCount() == 0) return true;
+    // Every question names the button Enter presses: without one it's the leftmost, and desktops order them differently
     const auto r = QMessageBox::question(this, T("Unsaved Changes"),
                                          m_file.isEmpty() ? T("Save the changes to this macro?") : T("Save the changes to %1?").arg(QFileInfo(m_file).fileName()),
-                                         QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
+                                         QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
     if (r == QMessageBox::Cancel) return false;
     if (r == QMessageBox::Save) return save(false);
     return true;
@@ -2051,7 +2053,8 @@ void MainWindow::deleteSelected(bool ask)
     if (ask && m_s.confirmDelete
         && QMessageBox::question(this, T("Delete Steps"),
                                  rows.size() == 1 ? T("Delete step %1?").arg(rows.first() + 1)
-                                                  : T("Delete these %1 steps?").arg(rows.size())) != QMessageBox::Yes)
+                                                  : T("Delete these %1 steps?").arg(rows.size()),
+                                 QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes) != QMessageBox::Yes)
         return;
     snapshot();
     m_model.removeRowsList(rows);
@@ -2612,6 +2615,7 @@ void MainWindow::createDesktopShortcut()
         QMessageBox box(QMessageBox::Information, T("Create Desktop Shortcut"),
                         T("The shortcut plays the saved macro file. Save the macro first?"),
                         QMessageBox::Save | QMessageBox::Cancel, this);
+        box.setDefaultButton(QMessageBox::Save);
         if (box.exec() != QMessageBox::Save || !save(m_file.isEmpty()) || m_file.isEmpty()) return;
     }
     const QString dir = desktopForTests.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::DesktopLocation) : desktopForTests;
@@ -2619,8 +2623,8 @@ void MainWindow::createDesktopShortcut()
     const QString link = QDir(dir).filePath(name + platform::sys::shortcutExtension());
     if (QFileInfo::exists(link)
         && QMessageBox::question(this, T("Create Desktop Shortcut"),
-                                 T("There's already a shortcut named “%1” on the desktop. Replace it?").arg(name))
-               != QMessageBox::Yes)
+                                 T("There's already a shortcut named “%1” on the desktop. Replace it?").arg(name),
+                                 QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes) != QMessageBox::Yes)
         return;
     const QString appImage = qEnvironmentVariable("APPIMAGE");
     const QString program = appImage.isEmpty() ? QApplication::applicationFilePath() : appImage;

@@ -4,9 +4,9 @@
 [Smarter macros](smarter-macros.md) · [Options](options.md) · [Reference](reference.md) · **Linux**
 
 > [!WARNING]
-> The Linux version has had little testing on real computers. Expect problems, and please
-> [report them](https://github.com/cincottash/Groundhog/issues) with your distribution, desktop, and whether you're on X11
-> or Wayland (`echo $XDG_SESSION_TYPE` prints it).
+> The Linux version is tested on Ubuntu 24.04 in a virtual computer (GNOME and Xfce on X11, Sway on Wayland), but little
+> on real ones. Expect problems, and please [report them](https://github.com/cincottash/Groundhog/issues) with your
+> distribution, desktop, and whether you're on X11 or Wayland (`echo $XDG_SESSION_TYPE` prints it).
 
 **For the best results, log in with an X11 session** ("Xorg" or "X11" on the login screen's settings button). Recording and
 playback work in every program there, but the Linux version is still far less tested than the Windows one.
@@ -19,8 +19,8 @@ playback work in every program there, but the Linux version is still far less te
 
 **You need** a 64-bit x86 PC with a recent distribution (Ubuntu 22.04 or newer, or the same age).
 
-- **If it can't load `libfuse.so.2`:** install FUSE 2 (`sudo apt install libfuse2t64`, or `libfuse2` on Ubuntu 22.04), or
-  run it without FUSE: `./Groundhog-x86_64.AppImage --appimage-extract-and-run`.
+- **If it says that it needs FUSE or can't find `fusermount`:** install FUSE (`sudo apt install fuse3`), or run it without:
+  `./Groundhog-x86_64.AppImage --appimage-extract-and-run`.
 - **For Find Text steps:** install Tesseract (`sudo apt install tesseract-ocr`).
 
 ## What works where
@@ -64,6 +64,6 @@ sudo udevadm control --reload-rules && sudo udevadm trigger
 
 The first line lets members of the `input` group use `/dev/uinput`; the second adds you to that group.
 
-Playback through `/dev/uinput` types plain US-keyboard characters. "Window Focus", "Wait for Pixel Color", "Wait for Key"
-and positions relative to a window aren't available (Wayland keeps that information private); the Activity log says when a
-step was skipped.
+Playback through `/dev/uinput` types only the characters that your keyboard layout has (accents typed with two keys
+included). "Window Focus", "Wait for Pixel Color", "Wait for Key" and positions relative to a window aren't available
+(Wayland keeps that information private); the Activity log says when a step was skipped.

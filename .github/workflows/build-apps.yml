@@ -149,7 +149,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ninja-build libgl1-mesa-dev libegl1 libxkbcommon0 \
             libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-render-util0 \
-            libxcb-image0 libfontconfig1 libdbus-1-3 libfuse2 libx11-dev libxtst-dev             xvfb openbox xdotool python3-tk
+            libxcb-image0 libfontconfig1 libdbus-1-3 libfuse2 libx11-dev libxtst-dev libxi-dev xvfb openbox xdotool python3-tk
 
       - name: Build
         run: |
@@ -172,6 +172,19 @@ jobs:
           mkdir -p dist
           mv Groundhog*.AppImage dist/Groundhog-x86_64.AppImage
           ls -l dist
+
+      - name: Check the AppImage doesn't need libraries that a standard desktop may lack
+        run: |
+          # Ubuntu 26.04 has no libOpenGL.so.0 (libopengl0) until some program installs it
+          (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/dist/Groundhog-x86_64.AppImage" --appimage-extract > /dev/null)
+          missing=0
+          for lib in libOpenGL.so.0 libGLX.so.0; do
+            [ -e "$RUNNER_TEMP/squashfs-root/usr/lib/$lib" ] && continue
+            users=$(find "$RUNNER_TEMP/squashfs-root/usr" -type f \( -name '*.so*' -o -perm -u+x \) \
+                    -exec sh -c 'readelf -d "$1" 2>/dev/null | grep -q "NEEDED.*\[$2\]" && echo "$1"' _ {} "$lib" \;)
+            if [ -n "$users" ]; then echo "$lib is needed by:"; echo "$users"; missing=1; fi
+          done
+          exit $missing
 
       - name: Check the AppImage starts
         env:

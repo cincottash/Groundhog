@@ -13,6 +13,7 @@
 #include <QStandardPaths>
 #include <QStyleHints>
 
+#include <algorithm>
 #include <atomic>
 #include <condition_variable>
 #include <deque>
@@ -28,6 +29,7 @@
 #include <X11/Xlib.h>
 #include <X11/Xproto.h>
 #include <X11/Xutil.h>
+#include <X11/extensions/XInput2.h>
 #include <X11/extensions/XTest.h>
 #include <X11/extensions/record.h>
 
@@ -149,7 +151,13 @@ struct Expected { int type; int detail; int x, y; qint64 t; };
 class X11Injector : public core::Injector {
 public:
     explicit X11Injector(std::function<void(const Expected&)> expect) : m_expect(std::move(expect)) { m_d = XOpenDisplay(nullptr); }
-    ~X11Injector() override { if (m_d) XCloseDisplay(m_d); }
+    ~X11Injector() override
+    {
+        if (!m_d) return;
+        returnKeys();
+        if (m_layout) XkbFreeKeyboard(m_layout, 0, True);
+        XCloseDisplay(m_d);
+    }
     bool ok() const { return m_d != nullptr; }
 
     QPoint cursor() override
@@ -184,7 +192,8 @@ public:
         const unsigned long ks = lnx::keysymFromName(name);
         if (!ks) return false;
         QMutexLocker l(&m_mx);
-        const KeyCode kc = XKeysymToKeycode(m_d, ks);
+        KeyCode kc = keyFor(ks);
+        if (!kc) kc = XKeysymToKeycode(m_d, ks);
         if (!kc) return false;
         fakeKey(kc, down);
         return true;
@@ -195,45 +204,24 @@ public:
         if (cps.isEmpty()) return;
         const unsigned long ks = lnx::keysymFromChar(cps.first());
         QMutexLocker l(&m_mx);
-        int minK = 8, maxK = 255;
-        XDisplayKeycodes(m_d, &minK, &maxK);
-        // Find a key and shift level that types it with the current layout: 0 plain, 1 Shift, 2 AltGr, 3 AltGr+Shift.
-        for (int kc = minK; kc <= maxK; ++kc)
-            for (int level = 0; level < 4; ++level)
-                if (XkbKeycodeToKeysym(m_d, KeyCode(kc), 0, level) == ks) {
-                    const KeyCode shift = XKeysymToKeycode(m_d, XK_Shift_L), altgr = XKeysymToKeycode(m_d, XK_ISO_Level3_Shift);
-                    if ((level & 2) && !altgr) continue;
-                    if (level & 1) fakeKey(shift, true);
-                    if (level & 2) fakeKey(altgr, true);
-                    fakeKey(KeyCode(kc), true);
-                    fakeKey(KeyCode(kc), false);
-                    if (level & 2) fakeKey(altgr, false);
-                    if (level & 1) fakeKey(shift, false);
-                    return;
-                }
-        // Not on the layout: put it on an unused key for a moment (the usual xdotool approach).
-        int perCode = 0;
-        KeySym* map = XGetKeyboardMapping(m_d, KeyCode(minK), maxK - minK + 1, &perCode);
-        int spare = 0;
-        for (int kc = maxK; kc >= minK && !spare; --kc) {
-            bool empty = true;
-            for (int i = 0; i < perCode; ++i) empty &= map[(kc - minK) * perCode + i] == NoSymbol;
-            if (empty) spare = kc;
-        }
-        if (map) XFree(map);
-        if (!spare) { m_problem = T("Some characters couldn't be typed: the keyboard layout has no free key to use."); return; }
-        KeySym both[2] = {KeySym(ks), KeySym(ks)};
-        XChangeKeyboardMapping(m_d, spare, 2, both, 1);
-        XSync(m_d, False);
-        usleep(20000);   // let programs see the new mapping
-        fakeKey(KeyCode(spare), true);
-        fakeKey(KeyCode(spare), false);
-        XSync(m_d, False);
-        usleep(20000);
-        KeySym none[2] = {NoSymbol, NoSymbol};
-        XChangeKeyboardMapping(m_d, spare, 2, none, 1);
-        XSync(m_d, False);
+        if (!m_layout) readLayout();
+        XkbStateRec state{};
+        XkbGetState(m_d, XkbUseCoreKbd, &state);
+        // With Caps Lock on, letters would come out in the other case: off for this character
+        const bool caps = state.locked_mods & LockMask;
+        if (caps) XkbLockModifiers(m_d, XkbUseCoreKbd, LockMask, 0);
+        if (!typeFromLayout(ks, state.group)) typeWithSpareKey(ks);
+        if (caps) XkbLockModifiers(m_d, XkbUseCoreKbd, LockMask, LockMask);
+        XFlush(m_d);
     }
+    // Called when a playback starts (true) and ends (false)
+    void setPreciseTiming(bool on) override
+    {
+        QMutexLocker l(&m_mx);
+        if (on) readLayout();   // the layout may have changed since the last playback
+        else returnKeys();
+    }
+
     // The first application window that matches (m_mx held).
     Window findClient(const QString& exe, const QString& title, core::TitleMatch match)
     {
@@ -279,6 +267,49 @@ public:
             for (int i = 0; i < 4; ++i) ext[i] = reinterpret_cast<long*>(v.data())[i];
     }
 
+    // GTK programs draw their own title bar and an invisible shadow around it that belongs to the X window (61 pixels
+    // a side in GTK 4): left, right, top, bottom. False: not such a window. The shadow is gone while it's maximized.
+    bool shadowExtents(Window w, long ext[4])
+    {
+        ext[0] = ext[1] = ext[2] = ext[3] = 0;
+        std::vector<unsigned char> v;
+        int fmt = 0;
+        unsigned long n = 0;
+        if (!getProp(m_d, w, atom(m_d, "_GTK_FRAME_EXTENTS"), XA_CARDINAL, &v, &fmt, &n) || fmt != 32 || n != 4) return false;
+        for (int i = 0; i < 4; ++i) ext[i] = reinterpret_cast<long*>(v.data())[i];
+        return true;
+    }
+
+    bool isMaximized(Window w)
+    {
+        std::vector<unsigned char> v;
+        int fmt = 0;
+        unsigned long n = 0;
+        if (!getProp(m_d, w, atom(m_d, "_NET_WM_STATE"), XA_ATOM, &v, &fmt, &n) || fmt != 32) return false;
+        const Atom vert = atom(m_d, "_NET_WM_STATE_MAXIMIZED_VERT"), horz = atom(m_d, "_NET_WM_STATE_MAXIMIZED_HORZ");
+        for (unsigned long i = 0; i < n; ++i)
+            if (const Atom a = Atom(reinterpret_cast<long*>(v.data())[i]); a == vert || a == horz) return true;
+        return false;
+    }
+
+    bool isMinimized(Window w)
+    {
+        return getCardinal(m_d, w, "WM_STATE", NormalState) == IconicState;
+    }
+
+    // Asks the window manager to bring a window to the front (a minimized one comes back)
+    void askToActivate(Window w)
+    {
+        XEvent e{};
+        e.xclient.type = ClientMessage;
+        e.xclient.window = w;
+        e.xclient.message_type = atom(m_d, "_NET_ACTIVE_WINDOW");
+        e.xclient.format = 32;
+        e.xclient.data.l[0] = 2;   // "from a pager": window managers honour it
+        e.xclient.data.l[1] = CurrentTime;
+        XSendEvent(m_d, DefaultRootWindow(m_d), False, SubstructureRedirectMask | SubstructureNotifyMask, &e);
+    }
+
     void sendState(Window w, long action, const char* a1, const char* a2)
     {
         XEvent e{};
@@ -299,23 +330,36 @@ public:
         const bool active = exe.isEmpty() && (match == core::TitleMatch::Any || title.isEmpty());
         const Window w = active ? activeWindow(m_d) : findClient(exe, title, match);
         if (!w || isOwn(m_d, w)) return false;
+        // Mapping a minimized window brings it back only under some window managers (not under GNOME): ask for it as well
+        const bool minimized = isMinimized(w);
+        if (minimized && state != core::WindowState::Minimized) {
+            XMapWindow(m_d, w);
+            askToActivate(w);
+        }
         switch (state) {
         case core::WindowState::Maximized:
-            XMapWindow(m_d, w);
             sendState(w, 1, "_NET_WM_STATE_MAXIMIZED_VERT", "_NET_WM_STATE_MAXIMIZED_HORZ");
             break;
         case core::WindowState::Minimized: XIconifyWindow(m_d, w, DefaultScreen(m_d)); break;
-        case core::WindowState::Restore:
-            sendState(w, 0, "_NET_WM_STATE_MAXIMIZED_VERT", "_NET_WM_STATE_MAXIMIZED_HORZ");
-            XMapWindow(m_d, w);
+        case core::WindowState::Restore:   // as on Windows: a minimized window comes back as it was, maximized or not
+            if (!minimized) sendState(w, 0, "_NET_WM_STATE_MAXIMIZED_VERT", "_NET_WM_STATE_MAXIMIZED_HORZ");
             break;
         case core::WindowState::Normal: {
+            const bool wasMaximized = isMaximized(w);
             sendState(w, 0, "_NET_WM_STATE_MAXIMIZED_VERT", "_NET_WM_STATE_MAXIMIZED_HORZ");
-            XMapWindow(m_d, w);
-            long ext[4];
-            frameExtents(w, ext);   // the rectangle is the window as seen, frame included
-            const int cw = qMax(1, r.width() - int(ext[0] + ext[1])), ch = qMax(1, r.height() - int(ext[2] + ext[3]));
-            XMoveResizeWindow(m_d, w, r.x(), r.y(), unsigned(cw), unsigned(ch));
+            // The rectangle is the window as seen: with its frame, without an invisible shadow
+            long frame[4], shadow[4];
+            frameExtents(w, frame);
+            const bool ownFrame = shadowExtents(w, shadow);
+            if (ownFrame && wasMaximized)   // its shadow comes back a moment after it's no longer maximized
+                for (int i = 0; i < 50 && shadow[0] + shadow[1] + shadow[2] + shadow[3] == 0; ++i) {
+                    XSync(m_d, False);
+                    usleep(10000);
+                    shadowExtents(w, shadow);
+                }
+            const int cw = qMax(1, r.width() - int(frame[0] + frame[1]) + int(shadow[0] + shadow[1]));
+            const int ch = qMax(1, r.height() - int(frame[2] + frame[3]) + int(shadow[2] + shadow[3]));
+            XMoveResizeWindow(m_d, w, r.x() - int(shadow[0]), r.y() - int(shadow[2]), unsigned(cw), unsigned(ch));
             break;
         }
         }
@@ -334,12 +378,14 @@ public:
         if (!w || isOwn(m_d, w)) return false;
         XWindowAttributes at{};
         if (!XGetWindowAttributes(m_d, w, &at)) return false;
-        long ext[4];
+        long ext[4], shadow[4];
         frameExtents(w, ext);
-        const QPoint o = windowOrigin(m_d, w);
+        shadowExtents(w, shadow);
+        const QPoint o = windowOrigin(m_d, w) + QPoint(int(shadow[0]), int(shadow[2]));
         if (exe) *exe = exeOfPid(getCardinal(m_d, w, "_NET_WM_PID"));
         if (title) *title = windowTitle(m_d, w);
-        if (frame) *frame = QRect(o, QSize(at.width + int(ext[0] + ext[1]), at.height + int(ext[2] + ext[3])));
+        if (frame) *frame = QRect(o, QSize(at.width + int(ext[0] + ext[1] - shadow[0] - shadow[1]),
+                                          at.height + int(ext[2] + ext[3] - shadow[2] - shadow[3])));
         return true;
     }
     // Find Text on Linux: Tesseract's command-line program, where it's installed (no library linked in)
@@ -416,18 +462,10 @@ public:
     bool focusWindow(const QString& exe, const QString& title, core::TitleMatch match) override
     {
         QMutexLocker l(&m_mx);
-        const Window root = DefaultRootWindow(m_d);
         const Window found = findClient(exe, title, match);
         if (!found) return false;
         if (activeWindow(m_d) == found) return true;
-        XEvent e{};
-        e.xclient.type = ClientMessage;
-        e.xclient.window = found;
-        e.xclient.message_type = atom(m_d, "_NET_ACTIVE_WINDOW");
-        e.xclient.format = 32;
-        e.xclient.data.l[0] = 2;   // "from a pager": window managers honour it
-        e.xclient.data.l[1] = CurrentTime;
-        XSendEvent(m_d, root, False, SubstructureRedirectMask | SubstructureNotifyMask, &e);
+        askToActivate(found);
         XMapRaised(m_d, found);
         XSync(m_d, False);
         if (activeWindow(m_d) != found) {   // no window manager: set the focus ourselves
@@ -479,6 +517,119 @@ public:
     }
 
 private:
+    // ------------------------------------------------ typing (m_mx held in all of these)
+
+    void readLayout()
+    {
+        if (m_layout) XkbFreeKeyboard(m_layout, 0, True);
+        m_layout = XkbGetMap(m_d, XkbKeyTypesMask | XkbKeySymsMask, sendingKeyboard());
+    }
+    // The X server's keyboard that XTest's keys come from. Each keyboard can have a layout of its own (one plugged in
+    // after the layout was changed often has), and programs get the one of the keyboard that sent the key.
+    unsigned sendingKeyboard()
+    {
+        unsigned id = XkbUseCoreKbd;
+        int n = 0;
+        XIDeviceInfo* all = XIQueryDevice(m_d, XIAllDevices, &n);
+        for (int i = 0; i < n; ++i)
+            if (all[i].use == XISlaveKeyboard && QByteArray(all[i].name).contains("XTEST keyboard")) { id = unsigned(all[i].deviceid); break; }
+        if (all) XIFreeDeviceInfo(all);
+        return id;
+    }
+    // The key that has this symbol on the current layout, on its lowest level; 0: none
+    KeyCode keyFor(KeySym ks)
+    {
+        if (!m_layout) readLayout();
+        if (!m_layout) return 0;
+        for (int level = 0; level < 4; ++level)
+            for (int kc = m_layout->min_key_code; kc <= m_layout->max_key_code; ++kc)
+                for (int g = 0; g < XkbKeyNumGroups(m_layout, kc); ++g)
+                    if (level < XkbKeyGroupWidth(m_layout, kc, g) && XkbKeySymEntry(m_layout, kc, level, g) == ks) return KeyCode(kc);
+        return 0;
+    }
+    // Finds a key and shift level that types it with the layout in use (`group`): 0 plain, 1 Shift, 2 AltGr, 3 both
+    bool typeFromLayout(KeySym ks, int group)
+    {
+        if (!m_layout) return false;
+        const KeyCode shift = keyFor(XK_Shift_L), altgr = keyFor(XK_ISO_Level3_Shift);
+        for (int level = 0; level < 4; ++level) {
+            if (((level & 1) && !shift) || ((level & 2) && !altgr)) continue;
+            for (int kc = m_layout->min_key_code; kc <= m_layout->max_key_code; ++kc) {
+                const int groups = XkbKeyNumGroups(m_layout, kc);
+                if (!groups) continue;
+                const int g = group % groups;   // a key with fewer layouts than the keyboard repeats them
+                if (level >= XkbKeyGroupWidth(m_layout, kc, g) || XkbKeySymEntry(m_layout, kc, level, g) != ks) continue;
+                if (level & 1) fakeKey(shift, true);
+                if (level & 2) fakeKey(altgr, true);
+                fakeKey(KeyCode(kc), true);
+                fakeKey(KeyCode(kc), false);
+                if (level & 2) fakeKey(altgr, false);
+                if (level & 1) fakeKey(shift, false);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Not on the layout: the character is put on an unused key. Programs look a key's character up when they get to
+    // the event, which can be long after it was sent. So each character keeps its key until the playback ends;
+    // taking the key back or giving it another character right away lost or swapped characters in slower programs.
+    void typeWithSpareKey(KeySym ks)
+    {
+        auto it = std::find_if(m_borrowed.begin(), m_borrowed.end(), [ks](const Borrowed& b) { return b.ks == ks; });
+        if (it == m_borrowed.end()) {
+            Borrowed b{0, ks, 0};
+            if (const QList<int> free = unusedKeys(); !free.isEmpty()) {
+                b.kc = free.first();
+            } else if (!m_borrowed.isEmpty()) {   // all in use: the one typed longest ago, once programs had time to read it
+                auto oldest = std::min_element(m_borrowed.begin(), m_borrowed.end(), [](const Borrowed& x, const Borrowed& y) { return x.used < y.used; });
+                if (const qint64 ago = Backend::now() - oldest->used; ago < kReadMs) usleep(useconds_t((kReadMs - ago) * 1000));
+                b.kc = oldest->kc;
+                m_borrowed.erase(oldest);
+            } else {
+                m_problem = T("Some characters couldn't be typed: the keyboard layout has no free key to use.");
+                return;
+            }
+            KeySym both[2] = {ks, ks};
+            XChangeKeyboardMapping(m_d, b.kc, 2, both, 1);
+            XSync(m_d, False);
+            usleep(20000);   // let programs see the new mapping
+            m_borrowed.append(b);
+            it = m_borrowed.end() - 1;
+        }
+        fakeKey(KeyCode(it->kc), true);
+        fakeKey(KeyCode(it->kc), false);
+        it->used = Backend::now();
+    }
+    QList<int> unusedKeys()
+    {
+        int minK = 8, maxK = 255, perCode = 0;
+        XDisplayKeycodes(m_d, &minK, &maxK);
+        QList<int> out;
+        KeySym* map = XGetKeyboardMapping(m_d, KeyCode(minK), maxK - minK + 1, &perCode);
+        if (!map) return out;
+        for (int kc = maxK; kc >= minK; --kc) {
+            bool empty = true;
+            for (int i = 0; i < perCode; ++i) empty &= map[(kc - minK) * perCode + i] == NoSymbol;
+            if (m_layout && kc >= m_layout->min_key_code && kc <= m_layout->max_key_code)
+                for (int i = 0; i < XkbKeyNumSyms(m_layout, kc); ++i) empty &= XkbKeySymsPtr(m_layout, kc)[i] == NoSymbol;
+            if (empty) out << kc;
+        }
+        XFree(map);
+        return out;
+    }
+    // Leaves the keyboard as it was before the playback
+    void returnKeys()
+    {
+        if (m_borrowed.isEmpty()) return;
+        XSync(m_d, False);
+        usleep(kReadMs * 1000);   // the last characters may not have been read yet
+        KeySym none[2] = {NoSymbol, NoSymbol};
+        for (const Borrowed& b : std::as_const(m_borrowed)) XChangeKeyboardMapping(m_d, b.kc, 2, none, 1);
+        XSync(m_d, False);
+        m_borrowed.clear();
+    }
+
     void fakeButton(unsigned b, bool down)
     {
         QMutexLocker l(&m_mx);
@@ -493,6 +644,10 @@ private:
         XFlush(m_d);
     }
 
+    struct Borrowed { int kc; KeySym ks; qint64 used; };
+    static constexpr int kReadMs = 300;   // how long a slow program may take to read a typed character
+    QList<Borrowed> m_borrowed;           // unused keys that carry a character for now
+    XkbDescPtr m_layout = nullptr;        // the keyboard layout when the playback started
     Display* m_d = nullptr;
     QRecursiveMutex m_mx;
     QString m_problem;
@@ -572,11 +727,23 @@ struct X11Backend::Impl {
     void hotkeyLoop()
     {
         pollfd fds[2] = {{ConnectionNumber(hk), POLLIN, 0}, {wake[0], POLLIN, 0}};
+        QSet<int> held;   // hotkeys still down: the keyboard repeats them, but they count once
         while (!quit) {
+            if (!held.isEmpty()) {
+                char keys[32];
+                XQueryKeymap(hk, keys);
+                held.removeIf([&keys](int kc) { return !(keys[kc / 8] & (1 << (kc % 8))); });
+            }
             while (XPending(hk)) {
                 XEvent e;
                 XNextEvent(hk, &e);
                 if (e.type != KeyPress) continue;
+                // Until the key is let go, the X server would send every key to this connection, those typed by a
+                // playback this hotkey starts included. Give the keyboard back at once.
+                XUngrabKeyboard(hk, CurrentTime);
+                XFlush(hk);
+                if (held.contains(int(e.xkey.keycode))) continue;
+                held.insert(int(e.xkey.keycode));
                 const unsigned m = e.xkey.state & (ShiftMask | ControlMask | Mod1Mask | Mod4Mask);
                 QMutexLocker l(&hkMx);
                 for (auto it = hotkeys.cbegin(); it != hotkeys.cend(); ++it)
@@ -585,7 +752,7 @@ struct X11Backend::Impl {
                         QMetaObject::invokeMethod(q, [this, id] { emit q->hotkeyPressed(id); }, Qt::QueuedConnection);
                     }
             }
-            if (poll(fds, 2, 200) > 0 && (fds[1].revents & POLLIN)) {
+            if (poll(fds, 2, held.isEmpty() ? 200 : 15) > 0 && (fds[1].revents & POLLIN)) {
                 char buf[16];
                 (void)!read(wake[0], buf, sizeof buf);
             }

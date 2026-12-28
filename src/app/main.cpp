@@ -72,6 +72,8 @@ static bool handToRunningCopy(const QString& name, const QJsonObject& msg)
 int main(int argc, char* argv[])
 {
 #ifdef Q_OS_LINUX
+    const bool pluginGiven = qEnvironmentVariableIsSet("QT_QPA_PLATFORM");
+    const QByteArray plugin = qgetenv("QT_QPA_PLATFORM");
     if (!chooseDisplayPlugin()) return 1;
 #endif
     platform::Backend::earlyInit();
@@ -83,10 +85,16 @@ int main(int argc, char* argv[])
     }
 #endif
     QApplication app(argc, argv);
+#ifdef Q_OS_LINUX
+    // That choice was for this window only: programs a macro starts get the system's own setting back
+    if (pluginGiven) qputenv("QT_QPA_PLATFORM", plugin);
+    else qunsetenv("QT_QPA_PLATFORM");
+#endif
     QApplication::setApplicationName(QStringLiteral(APP_NAME));
     QApplication::setOrganizationName(QStringLiteral(APP_ORG));
     QApplication::setApplicationVersion(QStringLiteral(APP_VERSION));
     themes::installStyle();
+    QApplication::setWindowIcon(MainWindow::appIcon());   // also for the questions asked before the window opens
     QFont f(QStringLiteral("Segoe UI"), 10);
     QApplication::setFont(f);
 

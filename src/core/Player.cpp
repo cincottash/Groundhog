@@ -810,7 +810,6 @@ void Player::run()
     m_inj->keyRepeat(&m_repeatDelay, &m_repeatInterval);
     m_repeatDelay = qBound(100, m_repeatDelay, 2000);
     m_repeatInterval = qBound(10, m_repeatInterval, 1000);
-    m_inj->takeProblem();   // forget anything from before this playback
     const QPoint startCursor = m_inj->cursor();
     const auto& acts = m_macro.actions;
     const int first = qBound(0, m_o.first, int(acts.size()));
@@ -837,6 +836,7 @@ void Player::run()
         while (!m_stop && held() && wait.elapsed() < 3000) { waited = true; QThread::msleep(10); }
         if (waited) emit detail(T("Waited %1 ms for Shift, Ctrl, Alt and Win to be let go.").arg(wait.elapsed()));
     }
+    m_inj->takeProblem();   // forget anything from before the first step (on Wayland the check above can't see keys)
     QElapsedTimer total;
     total.start();
     const int rounds = m_o.repeatMode == RepeatMode::Times ? qMax(1, m_o.repeatCount) : 0;
