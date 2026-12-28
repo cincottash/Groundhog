@@ -29,6 +29,7 @@
 #include <X11/Xlib.h>
 #include <X11/Xproto.h>
 #include <X11/Xutil.h>
+#include <X11/extensions/XInput2.h>
 #include <X11/extensions/XTest.h>
 #include <X11/extensions/record.h>
 
@@ -521,7 +522,19 @@ private:
     void readLayout()
     {
         if (m_layout) XkbFreeKeyboard(m_layout, 0, True);
-        m_layout = XkbGetMap(m_d, XkbKeyTypesMask | XkbKeySymsMask, XkbUseCoreKbd);
+        m_layout = XkbGetMap(m_d, XkbKeyTypesMask | XkbKeySymsMask, sendingKeyboard());
+    }
+    // The X server's keyboard that XTest's keys come from. Each keyboard can have a layout of its own (one plugged in
+    // after the layout was changed often has), and programs get the one of the keyboard that sent the key.
+    unsigned sendingKeyboard()
+    {
+        unsigned id = XkbUseCoreKbd;
+        int n = 0;
+        XIDeviceInfo* all = XIQueryDevice(m_d, XIAllDevices, &n);
+        for (int i = 0; i < n; ++i)
+            if (all[i].use == XISlaveKeyboard && QByteArray(all[i].name).contains("XTEST keyboard")) { id = unsigned(all[i].deviceid); break; }
+        if (all) XIFreeDeviceInfo(all);
+        return id;
     }
     // The key that has this symbol on the current layout, on its lowest level; 0: none
     KeyCode keyFor(KeySym ks)
@@ -598,6 +611,8 @@ private:
         for (int kc = maxK; kc >= minK; --kc) {
             bool empty = true;
             for (int i = 0; i < perCode; ++i) empty &= map[(kc - minK) * perCode + i] == NoSymbol;
+            if (m_layout && kc >= m_layout->min_key_code && kc <= m_layout->max_key_code)
+                for (int i = 0; i < XkbKeyNumSyms(m_layout, kc); ++i) empty &= XkbKeySymsPtr(m_layout, kc)[i] == NoSymbol;
             if (empty) out << kc;
         }
         XFree(map);
