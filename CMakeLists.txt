@@ -100,7 +100,8 @@ if(STATIC_BUILD)
 endif()
 
 qt_add_resources(app resources PREFIX "/" BASE resources FILES
-    resources/check.svg resources/check_dark.svg resources/icon.svg
+    resources/check.svg resources/check_dark.svg
+    resources/icon.svg resources/icon_medium.svg resources/icon_small.svg
     resources/down_light.svg resources/down_dark.svg resources/up_light.svg resources/up_dark.svg)
 
 # Translations (File > Settings > Language): the app's own, and Qt's for its own windows and buttons (file dialogs,

@@ -1,5 +1,7 @@
 // Renders resources/icon.svg to packaging/icon.ico (16-256 px, PNG-compressed entries) for the Windows exe.
-// Build and run it once after changing the SVG; see the README ("Changing the icon").
+// Beside icon.svg it looks for icon_medium.svg (25-48 px) and icon_small.svg (up to 24 px): simpler drawings that
+// stay clear when small. The same sizes as appIcon() in src/app/MainWindow.cpp.
+// Build and run it once after changing an SVG; see docs/development.md ("Changing the icon").
 #include <QBuffer>
 #include <QFile>
 #include <QGuiApplication>
@@ -15,19 +17,21 @@ int main(int argc, char* argv[])
         qWarning("usage: make_icon <icon.svg> <icon.ico>");
         return 2;
     }
-    QSvgRenderer svg(QString::fromLocal8Bit(argv[1]));
-    if (!svg.isValid()) {
-        qWarning("can't read %s", argv[1]);
+    const QString file = QString::fromLocal8Bit(argv[1]);
+    const QString base = file.chopped(file.endsWith(QLatin1String(".svg")) ? 4 : 0);
+    QSvgRenderer big(file), medium(base + QLatin1String("_medium.svg")), small(base + QLatin1String("_small.svg"));
+    if (!big.isValid() || !medium.isValid() || !small.isValid()) {
+        qWarning("can't read %s, or its _medium.svg or _small.svg", argv[1]);
         return 1;
     }
-    const int sizes[] = {16, 20, 24, 32, 40, 48, 64, 128, 256};
+    const int sizes[] = {16, 20, 24, 28, 32, 40, 48, 64, 96, 128, 256};
     QList<QByteArray> pngs;
     for (int s : sizes) {
         QImage img(s, s, QImage::Format_ARGB32_Premultiplied);
         img.fill(Qt::transparent);
         QPainter p(&img);
         p.setRenderHint(QPainter::Antialiasing);
-        svg.render(&p);
+        (s <= 24 ? small : s <= 48 ? medium : big).render(&p);
         p.end();
         QByteArray png;
         QBuffer buf(&png);
