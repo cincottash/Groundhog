@@ -169,7 +169,8 @@ QCalendarWidget QTableView::item { padding: 0; }
 }
 
 namespace {
-// Fusion underlines every shortcut letter (File, Edit, View...) all the time; this draws them plain.
+// Fusion underlines every shortcut letter (File, Edit, View...) all the time; this draws them plain. It also keeps
+// OK, Cancel, Yes and No without pictures on every system.
 class NoUnderlineStyle : public QProxyStyle
 {
 public:
@@ -177,6 +178,7 @@ public:
     int styleHint(StyleHint hint, const QStyleOption* option, const QWidget* widget, QStyleHintReturn* ret) const override
     {
         if (hint == QStyle::SH_UnderlineShortcut) return 0;
+        if (hint == QStyle::SH_DialogButtonBox_ButtonsHaveIcons) return 0;   // on in most Linux desktops, off on Windows
         return QProxyStyle::styleHint(hint, option, widget, ret);
     }
 };

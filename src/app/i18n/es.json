@@ -3659,8 +3659,12 @@
    "es": "No hace falta en Linux."
   },
   {
-   "en": "For recording on Wayland, choose an “X11” or “Xorg” session at the login screen. For playback into every program, give the app access to /dev/uinput (see the README, “Linux setup”).",
-   "es": "Para grabar en Wayland, elige una sesión “X11” o “Xorg” en la pantalla de inicio de sesión. Para reproducir en todos los programas, dale a la aplicación acceso a /dev/uinput (consulta el README, “Linux setup”)."
+   "en": "For recording on Wayland, choose an “X11” or “Xorg” session at the login screen.",
+   "es": "Para grabar en Wayland, elige una sesión “X11” o “Xorg” en la pantalla de inicio de sesión."
+  },
+  {
+   "en": "For playback into every program, give the app access to /dev/uinput (the guide on the project website has the steps, under “Linux”).",
+   "es": "Para reproducir en todos los programas, dale a la aplicación acceso a /dev/uinput (la guía del sitio web del proyecto explica los pasos, en “Linux”)."
   },
   {
    "en": "Global hotkeys aren't available here.",

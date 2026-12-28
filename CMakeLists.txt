@@ -29,6 +29,9 @@ if(STATIC_BUILD AND MINGW)
     set(CMAKE_CXX_STANDARD_LIBRARIES "${CMAKE_CXX_STANDARD_LIBRARIES} -lbz2 -lbrotlidec -lbrotlicommon -lws2_32 -lcrypt32 -liphlpapi -lbcrypt")
 endif()
 
+# Linux: link OpenGL as libGL, which Qt needs anyway. CMake's default (libOpenGL and libGLX, never called by the app) made
+# the app fail to start where libOpenGL isn't installed, such as a standard Ubuntu 26.04.
+set(OpenGL_GL_PREFERENCE LEGACY)
 find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Svg Network)
 if(STATIC_BUILD AND MINGW AND TARGET harfbuzz::harfbuzz)
     # harfbuzz's CMake package always points at its DLL; use the static library instead.

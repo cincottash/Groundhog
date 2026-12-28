@@ -33,12 +33,17 @@ qint64 Backend::now()
 
 namespace {
 
-// A function, not a constant: the text follows the language chosen when the app starts
-QString waylandHelp()
+// Functions, not constants: the text follows the language chosen when the app starts
+QString recordHelp()
 {
-    return T("For recording on Wayland, choose an “X11” or “Xorg” session at the login screen. For playback into every "
-             "program, give the app access to /dev/uinput (see the README, “Linux setup”).");
+    return T("For recording on Wayland, choose an “X11” or “Xorg” session at the login screen.");
 }
+QString playbackHelp()
+{
+    return T("For playback into every program, give the app access to /dev/uinput (the guide on the project website has the "
+             "steps, under “Linux”).");
+}
+QString waylandHelp() { return recordHelp() + QLatin1Char(' ') + playbackHelp(); }
 
 class NoBackend : public Backend {
 public:
@@ -80,7 +85,7 @@ public:
     QString name() const override { return QStringLiteral("Wayland (uinput)"); }
     QString recordUnavailableReason() const override
     {
-        return T("Recording isn't possible on this Wayland session (no XWayland).") + QLatin1Char(' ') + waylandHelp();
+        return T("Recording isn't possible on this Wayland session (no XWayland).") + QLatin1Char(' ') + recordHelp();
     }
     QString notes() const override
     {
@@ -126,7 +131,7 @@ Backend* createLinuxBackend(QObject* parent)
         b->setLimitedTag(T("Wayland: Limited"));
         b->setNotes(T("Wayland: playback works in every program (plain US-keyboard characters only). Recording, "
                       "hotkeys, the active window and Stop on Mouse Move only see programs running through XWayland.")
-                    + QLatin1Char(' ') + waylandHelp());
+                    + QLatin1Char(' ') + recordHelp());
         UinputInjector* raw = uin.release();
         QObject::connect(b, &QObject::destroyed, [raw] { delete raw; });   // lives as long as the backend
     } else {

@@ -200,9 +200,11 @@ QString filterKey(ActionType t)
     }
 }
 
+}  // namespace
+
 // The app's icon: three drawings, the smaller ones simpler, so it stays clear in the title bar and the taskbar.
 // The same sizes and drawings as packaging/make_icon.cpp puts in the exe.
-QIcon appIcon()
+QIcon MainWindow::appIcon()
 {
     QIcon icon;
     for (int s : {16, 20, 24, 28, 32, 40, 48, 64, 96, 128, 256}) {
@@ -212,8 +214,6 @@ QIcon appIcon()
     }
     return icon;
 }
-
-}  // namespace
 
 MainWindow::MainWindow(Settings& s, bool hotkeys, QWidget* parent)
     : QMainWindow(parent), m_s(s), m_backend(platform::Backend::create(this)), m_hotkeysEnabled(hotkeys)
@@ -814,7 +814,7 @@ void MainWindow::buildUi()
     m_limits->setProperty("testId", QStringLiteral("limits"));
     m_limits->setToolTip(m_backend->notes());
     m_limits->setVisible(!m_backend->limitedTag().isEmpty());
-    connect(m_limits, &QToolButton::clicked, this, [] { QDesktopServices::openUrl(QUrl(kRepoUrl + QStringLiteral("#linux-experimental"))); });
+    connect(m_limits, &QToolButton::clicked, this, [] { QDesktopServices::openUrl(QUrl(kRepoUrl + QStringLiteral("/blob/main/docs/linux.md#limits-on-wayland"))); });
     hl->addWidget(m_limits);
     // Lock Cards in plain sight, not only in the View menu, as in yt-arch
     m_lockBox = new QCheckBox(T("Lock Cards"));
