@@ -22,8 +22,9 @@ configure with `-DSTATIC_BUILD=ON -DCMAKE_PREFIX_PATH=/ucrt64/qt6-static`.
 **Linux:** install Qt 6 (with the SVG module), CMake, Ninja and the X11 development files (`libx11-dev libxtst-dev` on
 Debian and Ubuntu), then run the same two `cmake` commands.
 
-**Changing the icon:** edit `resources/icon.svg`, then rebuild `packaging/icon.ico` with the small tool in
-`packaging/make_icon.cpp` (build it against Qt Gui and Qt Svg, then run
+**Changing the icon:** it's drawn three times, so it stays clear when small: `resources/icon.svg` (64 pixels and up),
+`icon_medium.svg` (25 to 48) and `icon_small.svg` (up to 24). Edit all three, then rebuild `packaging/icon.ico` with the
+small tool in `packaging/make_icon.cpp` (build it against Qt Gui and Qt Svg, then run
 `make_icon resources/icon.svg packaging/icon.ico`).
 
 ## Releases

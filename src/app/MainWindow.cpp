@@ -200,6 +200,19 @@ QString filterKey(ActionType t)
     }
 }
 
+// The app's icon: three drawings, the smaller ones simpler, so it stays clear in the title bar and the taskbar.
+// The same sizes and drawings as packaging/make_icon.cpp puts in the exe.
+QIcon appIcon()
+{
+    QIcon icon;
+    for (int s : {16, 20, 24, 28, 32, 40, 48, 64, 96, 128, 256}) {
+        const QString file = s <= 24 ? QStringLiteral(":/icon_small.svg")
+                           : s <= 48 ? QStringLiteral(":/icon_medium.svg") : QStringLiteral(":/icon.svg");
+        icon.addPixmap(QIcon(file).pixmap(QSize(s, s), 1.0));
+    }
+    return icon;
+}
+
 }  // namespace
 
 MainWindow::MainWindow(Settings& s, bool hotkeys, QWidget* parent)
@@ -210,7 +223,7 @@ MainWindow::MainWindow(Settings& s, bool hotkeys, QWidget* parent)
                            Qt::UI_FadeTooltip})
         m_effectsDefault.insert(int(e), QApplication::isEffectEnabled(e));
     m_player = new core::Player(m_backend->injector(), this);
-    setWindowIcon(QIcon(QStringLiteral(":/icon.svg")));
+    setWindowIcon(appIcon());
     themes::setCustom(themefile::fromStored(m_s.customThemes));   // imported themes, before the Theme menu is built
     m_cards = new Cards(m_s, this);
     connect(m_cards, &Cards::changed, this, [this] { saveSettingsSoon(); });

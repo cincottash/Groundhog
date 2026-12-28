@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- icon.svg redrawn for 25 to 48 px: no sun, bigger eyes, nose and paws, thicker lines -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E6BD6"/>
+      <stop offset="1" stop-color="#23408F"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="244" height="244" rx="52" fill="url(#bg)"/>
+  <g transform="translate(18 -14) scale(0.86)">
+    <circle cx="60" cy="78" r="25" fill="#6F452B"/>
+    <circle cx="196" cy="78" r="25" fill="#6F452B"/>
+    <circle cx="62" cy="81" r="12" fill="#C98B6B"/>
+    <circle cx="194" cy="81" r="12" fill="#C98B6B"/>
+    <path d="M128 50c56 0 90 34 92 84 2 54-36 92-92 92s-94-38-92-92c2-50 36-84 92-84z" fill="#9A6540"/>
+    <path d="M128 50c40 0 69 17 83 46-14-16-34-20-52-13-12 5-20 9-31 9s-19-4-31-9c-18-7-38-3-52 13 14-29 43-46 83-46z" fill="#6F452B"/>
+    <path d="M107 180h42v28a7 7 0 0 1-7 7h-28a7 7 0 0 1-7-7z" fill="#fff"/>
+    <path d="M128 184v30" stroke="#6F452B" stroke-width="4"/>
+    <ellipse cx="100" cy="165" rx="37" ry="29" fill="#F0D2A8"/>
+    <ellipse cx="156" cy="165" rx="37" ry="29" fill="#F0D2A8"/>
+    <circle cx="86" cy="120" r="14" fill="#1B1210"/>
+    <circle cx="170" cy="120" r="14" fill="#1B1210"/>
+    <circle cx="90" cy="115" r="6" fill="#fff"/>
+    <circle cx="174" cy="115" r="6" fill="#fff"/>
+    <g transform="translate(-12.8 -13.9) scale(1.1)">
+      <path d="M108 136c0-9 9-13 20-13s20 4 20 13c0 10-11 19-20 19s-20-9-20-19z" fill="#2B1A16"/>
+    </g>
+  </g>
+  <path d="M6 176H250V198A52 52 0 0 1 198 250H58A52 52 0 0 1 6 198Z" fill="#6CC04A"/>
+  <path d="M10.9 220H245.1A52 52 0 0 1 198 250H58A52 52 0 0 1 10.9 220Z" fill="#4E9A33"/>
+  <g fill="#C98F5C" stroke="#6F452B" stroke-width="6">
+    <rect x="20" y="148" width="60" height="60" rx="29"/>
+    <rect x="176" y="148" width="60" height="60" rx="29"/>
+  </g>
+  <path d="M41 179.2V198.4M59 179.2V198.4M197 179.2V198.4M215 179.2V198.4" fill="none" stroke="#6F452B"
+        stroke-width="7" stroke-linecap="round"/>
+</svg>
