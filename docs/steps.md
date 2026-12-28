@@ -19,6 +19,8 @@ Point at a mouse step, anywhere on its row. A small animated picture appears bes
 recorded speed, or the spot where it clicks or scrolls, with a map of your screens in the corner. Turn it off with
 **View ▸ Preview Steps on Hover**.
 
+![Pointing at steps in the list: a mouse move's path is drawn, then a double-click's spot, then a scroll](../.github/readme/hover.gif)
+
 The selected step's position is also marked on the screen with a red ring (**View ▸ Mark Selected Step on Screen**).
 
 ## Changing a step
