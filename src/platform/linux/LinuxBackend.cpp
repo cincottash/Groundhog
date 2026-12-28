@@ -11,7 +11,10 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QGuiApplication>
+#include <QIcon>
 #include <QLocale>
+#include <QPixmap>
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QSaveFile>
@@ -160,6 +163,38 @@ QString autostartFile()
     return QDir(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation))
         .filePath(QStringLiteral("autostart/" APP_NAME ".desktop"));
 }
+// The Exec value of a desktop entry
+QString execLine(const QString& program, const QStringList& args)
+{
+    // Desktop Entry rules: arguments with spaces or quotes are quoted, and inside quotes " ` $ \ are escaped
+    auto quote = [](const QString& a) {
+        static const QString special = QStringLiteral(" \t\n\"'\\><~|&;$*?#()`");
+        bool needs = a.isEmpty();
+        for (QChar c : a) needs |= special.contains(c);
+        if (!needs) return a;
+        QString out = QStringLiteral("\"");
+        for (QChar c : a) {
+            if (c == QLatin1Char('"') || c == QLatin1Char('`') || c == QLatin1Char('$') || c == QLatin1Char('\\')) out += QLatin1Char('\\');
+            out += c;
+        }
+        return out + QLatin1Char('"');
+    };
+    QStringList exec{quote(program)};
+    if (program.contains(QLatin1Char('%'))) exec.prepend(QStringLiteral("env"));   // GNOME looks for the program with its % still doubled
+    for (const QString& a : args) exec << quote(a);
+    QString line = exec.join(QLatin1Char(' '));
+    line.replace(QLatin1String("\\"), QLatin1String("\\\\"));   // the file format escapes backslashes once more
+    return line.replace(QLatin1Char('%'), QLatin1String("%%"));
+}
+// Desktops look an entry's icon up among the installed ones, and an AppImage installs none: the app puts its own there
+QString installedIcon()
+{
+    const QString file = QDir(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation))
+                             .filePath(QStringLiteral("icons/hicolor/256x256/apps/" APP_NAME ".png"));
+    QDir().mkpath(QFileInfo(file).absolutePath());
+    QGuiApplication::windowIcon().pixmap(QSize(256, 256), 1.0).save(file);
+    return QFileInfo::exists(file) ? file : QStringLiteral(APP_NAME);
+}
 bool start(const QString& program, const QStringList& args, QString* error)
 {
     if (QProcess::startDetached(program, args)) return true;
@@ -200,8 +235,8 @@ bool setStartAtLogin(bool on, QString* error)
     const QString exe = qEnvironmentVariableIsSet("APPIMAGE") ? qEnvironmentVariable("APPIMAGE") : QCoreApplication::applicationFilePath();
     QSaveFile out(f);
     if (out.open(QIODevice::WriteOnly)) {
-        out.write(QStringLiteral("[Desktop Entry]\nType=Application\nName=" APP_NAME "\nExec=\"%1\" --minimized\nX-GNOME-Autostart-enabled=true\n")
-                      .arg(exe).toUtf8());
+        out.write(QStringLiteral("[Desktop Entry]\nType=Application\nName=" APP_NAME "\nExec=%1\nIcon=%2\nX-GNOME-Autostart-enabled=true\n")
+                      .arg(execLine(exe, {QStringLiteral("--minimized")}), installedIcon()).toUtf8());
         if (out.commit()) return true;
     }
     if (error) *error = T("Couldn't write %1.").arg(f);
@@ -234,26 +269,8 @@ QString shortcutExtension() { return QStringLiteral(".desktop"); }
 
 bool createShortcut(const QString& path, const QString& program, const QStringList& args, const QString& description, QString* error)
 {
-    // Desktop Entry rules: arguments with spaces or quotes are quoted, and inside quotes " ` $ \ are escaped
-    auto quote = [](const QString& a) {
-        static const QString special = QStringLiteral(" \t\n\"'\\><~|&;$*?#()`");
-        bool needs = a.isEmpty();
-        for (QChar c : a) needs |= special.contains(c);
-        if (!needs) return a;
-        QString out = QStringLiteral("\"");
-        for (QChar c : a) {
-            if (c == QLatin1Char('"') || c == QLatin1Char('`') || c == QLatin1Char('$') || c == QLatin1Char('\\')) out += QLatin1Char('\\');
-            out += c;
-        }
-        return out + QLatin1Char('"');
-    };
-    QStringList exec{quote(program)};
-    for (const QString& a : args) exec << quote(a);
-    QString escapedExec = exec.join(QLatin1Char(' '));
-    escapedExec.replace(QLatin1String("\\"), QLatin1String("\\\\"));   // the file format escapes backslashes once more
-    escapedExec.replace(QLatin1Char('%'), QLatin1String("%%"));
     const QString text = QStringLiteral("[Desktop Entry]\nType=Application\nName=%1\nComment=%2\nExec=%3\nIcon=%4\nTerminal=false\n")
-                             .arg(QFileInfo(path).completeBaseName(), description, escapedExec, QStringLiteral(APP_NAME));
+                             .arg(QFileInfo(path).completeBaseName(), description, execLine(program, args), installedIcon());
     QSaveFile f(path);
     if (!f.open(QIODevice::WriteOnly) || f.write(text.toUtf8()) < 0 || !f.commit()) {
         if (error) *error = f.errorString();
